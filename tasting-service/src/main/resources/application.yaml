@@ -51,3 +51,8 @@ app:
   # free exchange rates from the european central bank, no key needed
   exchange-rates:
     url: https://api.frankfurter.dev
+  # the claude api, the key comes from an environment variable and never from this file
+  ai:
+    api-key: ${ANTHROPIC_API_KEY:}
+    model: claude-haiku-5-5
+    daily-limit: 40

@@ -9,10 +9,9 @@ import se.svent.tasting.wine.GemsResponse.GemRegion;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
+import java.util.Locale;
+import java.util.Objects;
 
 // finds wine gems by colour, country, grape and budget
 @Service
@@ -77,6 +76,19 @@ public class WineGemService {
                 .toList();
 
         return new GemsResponse(currency, shown);
+    }
+
+
+    // the regions the guide talked about, in the order it mentioned them
+    public List<GemRegion> byNames(List<String> names, CurrencyCode currency) {
+        Map<String, GemRegion> all = new HashMap<>();
+        for (GemRegion region : find(null, null, null, null, currency).gems()) {
+            all.put(region.region().toLowerCase(Locale.ROOT), region);
+        }
+        return names.stream()
+                .map(name -> all.get(name.toLowerCase(Locale.ROOT)))
+                .filter(Objects::nonNull)
+                .toList();
     }
 
     // all producers grouped by region, cheapest first and unknown prices last
