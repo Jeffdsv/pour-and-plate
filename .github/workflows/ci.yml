@@ -1,0 +1,47 @@
+# runs on github's own machines on every push, so it works even when my pc is off
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  # all backend tests, testcontainers starts a real postgres in docker on the runner
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tasting-service
+    steps:
+      - uses: actions/checkout@v4
+
+      # java 25 like the app, and keep downloaded maven packages between runs so it is faster
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      # sh because mvnw was committed from windows without the run flag
+      - run: sh mvnw -B test
+
+  # checks the react code for mistakes and that it builds
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      # node 22 and keep downloaded npm packages between runs
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
