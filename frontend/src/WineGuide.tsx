@@ -1,0 +1,124 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import GemLabel from './GemLabel'
+import { askGuide, type Currency, type GemRegion, type GuideTurn } from './wine'
+
+// ideas for people who do not know what to ask
+const SUGGESTIONS = [
+  'Something light for fish',
+  'A bold red under 200 kr',
+  'Surprise me with a hidden gem',
+  'Like Pinot Noir, but cheaper',
+]
+
+// how many earlier messages are sent along, the backend only uses the last six anyway
+const HISTORY = 6
+
+// one message on the screen, guide messages can bring labels with them
+interface Turn extends GuideTurn {
+  gems?: GemRegion[]
+  currency?: Currency
+}
+
+// the ai guide box: chips to start, a short chat, and the labels the guide suggests
+export default function WineGuide() {
+  const [turns, setTurns] = useState<Turn[]>([])
+  const [text, setText] = useState('')
+  const [sending, setSending] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  // the bottom of the chat, so the newest message glides into view
+  const endRef = useRef<HTMLDivElement>(null)
+
+  // sends a question with the last messages, so follow up questions make sense
+  async function send(question: string) {
+    const trimmed = question.trim()
+    if (trimmed === '' || sending) {
+      return
+    }
+    const history: GuideTurn[] = turns.slice(-HISTORY).map((turn) => ({ role: turn.role, text: turn.text }))
+
+    setTurns((previous) => [...previous, { role: 'user', text: trimmed }])
+    setText('')
+    setSending(true)
+    setError(null)
+    try {
+      const answer = await askGuide(trimmed, history)
+      setTurns((previous) => [
+        ...previous,
+        { role: 'guide', text: answer.reply, gems: answer.gems, currency: answer.currency },
+      ])
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'Something went wrong. Try again.')
+    } finally {
+      setSending(false)
+    }
+  }
+
+  function submit(event: FormEvent) {
+    event.preventDefault()
+    send(text)
+  }
+
+  // when a message is added, glide down to it
+  useEffect(() => {
+    if (turns.length > 0) {
+      endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+    }
+  }, [turns.length, sending])
+
+  return (
+    <section className="wine-guide">
+      <div className="wine-guide-head">
+        <h2>
+          <em>Ask the guide</em>
+        </h2>
+        <p>Tell it what you like, what you are eating or what you can spend. It knows the hidden gems.</p>
+      </div>
+
+      {turns.length === 0 && (
+        <div className="wine-chips">
+          {SUGGESTIONS.map((suggestion) => (
+            <button key={suggestion} type="button" className="wine-chip" onClick={() => send(suggestion)}>
+              {suggestion}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {turns.length > 0 && (
+        <div className="wine-chat">
+          {turns.map((turn, index) => (
+            <div key={index} className="wine-turn">
+              <p className={`wine-bubble ${turn.role}`}>{turn.text}</p>
+              {turn.gems && turn.gems.length > 0 && turn.currency && (
+                <div className="wine-labels wine-guide-labels">
+                  {turn.gems.map((gem) => (
+                    <GemLabel key={gem.id} gem={gem} currency={turn.currency!} />
+                  ))}
+                </div>
+              )}
+            </div>
+          ))}
+          {sending && <p className="wine-thinking">The guide is looking through the cellar…</p>}
+        </div>
+      )}
+
+      {error && <p className="wine-guide-error">{error}</p>}
+
+      <form className="wine-ask" onSubmit={submit}>
+        <input
+          type="text"
+          maxLength={500}
+          placeholder="A fresh white for a summer evening"
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          aria-label="Ask the wine guide"
+        />
+        <button type="submit" className="wine-apply" disabled={sending}>
+          Ask
+        </button>
+      </form>
+      <div ref={endRef} />
+    </section>
+  )
+}

@@ -9,7 +9,7 @@ public record GuideAnswer(
         @JsonPropertyDescription("A short friendly answer to the user in plain text, at most three sentences")
         String reply,
 
-        @JsonPropertyDescription("One to three wine regions to show as labels, empty if the question is not about finding wine")
+        @JsonPropertyDescription("Exactly three different wine regions to show as labels, empty only if the question is not about finding wine")
         List<GuideLabel> labels) {
 
     // one wine label, the same parts as a row in wine_region

@@ -31,7 +31,7 @@ public class WineGemService {
         BigDecimal perEur = rates.perEur(currency);
         BigDecimal budgetEur = maxPrice == null ? null : rates.toEur(maxPrice, currency);
 
-        Map<Long, List<GemProducer>> producers = producersByRegion(budgetEur, perEur);
+        Map<Long, List<GemProducer>> producers = producersByRegion(colour, budgetEur, perEur);
 
         // only the filters that were sent are added to the query
         StringBuilder sql = new StringBuilder("""
@@ -92,14 +92,22 @@ public class WineGemService {
     }
 
     // all producers grouped by region, cheapest first and unknown prices last
-    // producers over the budget are left out, the ones without a known price stay
-    private Map<Long, List<GemProducer>> producersByRegion(BigDecimal budgetEur, BigDecimal perEur) {
+    // only producers of the picked colour, and producers over the budget are left out
+    private Map<Long, List<GemProducer>> producersByRegion(WineColour colour, BigDecimal budgetEur, BigDecimal perEur) {
         Map<Long, List<GemProducer>> byRegion = new HashMap<>();
-        jdbc.query("""
+
+        StringBuilder sql = new StringBuilder("""
                 SELECT region_id, name, note, price_min_eur, price_max_eur, source
                 FROM wine_producer
-                ORDER BY price_min_eur NULLS LAST, name
-                """, rs -> {
+                """);
+        List<Object> args = new ArrayList<>();
+        if (colour != null) {
+            sql.append(" WHERE ? = ANY (colours)");
+            args.add(colour.name());
+        }
+        sql.append(" ORDER BY price_min_eur NULLS LAST, name");
+
+        jdbc.query(sql.toString(), rs -> {
             BigDecimal min = rs.getBigDecimal("price_min_eur");
             boolean overBudget = budgetEur != null && min != null && min.compareTo(budgetEur) > 0;
             if (!overBudget) {
@@ -111,7 +119,7 @@ public class WineGemService {
                         rs.getString("source"));
                 byRegion.computeIfAbsent(rs.getLong("region_id"), id -> new ArrayList<>()).add(producer);
             }
-        });
+        }, args.toArray());
         return byRegion;
     }
 

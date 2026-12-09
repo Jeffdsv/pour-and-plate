@@ -46,8 +46,8 @@ class WineGemApiIntegrationTest {
                 ('Testland', 'Test Coast', ARRAY['RED'], 'Syrah', 'test', 'Hidden region')
                 """);
         jdbc.update("""
-                INSERT INTO wine_producer (region_id, name, price_min_eur, price_max_eur)
-                SELECT r.id, v.name, v.min, v.max
+                INSERT INTO wine_producer (region_id, name, price_min_eur, price_max_eur, colours)
+                SELECT r.id, v.name, v.min, v.max, r.colours
                 FROM (VALUES
                     ('Test Valley', 'Cheap Estate', 10.00, 15.00),
                     ('Test Valley', 'Pricey Estate', 50.00, 60.00),
@@ -100,6 +100,26 @@ class WineGemApiIntegrationTest {
 
         List<String> regions = JsonPath.read(response.body(), "$.gems[*].region");
         assertThat(regions).containsExactly("Test Hills");
+    }
+
+    // a region with both colours only shows the producers of the picked colour
+    @Test
+    void colour_showsOnlyProducersOfThatColour() throws Exception {
+        jdbc.update("""
+                INSERT INTO wine_region (country, name, colours, grapes, why, tag)
+                VALUES ('Testland', 'Test Mixed', ARRAY['RED', 'WHITE'], 'Syrah, Chenin Blanc', 'test', 'Hidden region')
+                """);
+        jdbc.update("""
+                INSERT INTO wine_producer (region_id, name, colours)
+                SELECT r.id, v.name, v.colours
+                FROM (VALUES ('Red Only Estate', ARRAY['RED']), ('White Estate', ARRAY['WHITE'])) AS v (name, colours)
+                JOIN wine_region r ON r.name = 'Test Mixed'
+                """);
+
+        HttpResponse<String> response = api.get("/api/wine/gems?country=Testland&colour=WHITE");
+
+        List<String> producers = JsonPath.read(response.body(), "$.gems[?(@.region == 'Test Mixed')].producers[*].name");
+        assertThat(producers).containsExactly("White Estate");
     }
 
     // a colour that is not in the rack gives 400

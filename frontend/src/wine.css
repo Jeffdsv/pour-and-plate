@@ -1,0 +1,679 @@
+/* the wine pages have their own deep red look, everything sits inside .wine so other pages are untouched */
+.wine {
+  --claret: #4a1024;
+  --gold: #e7c46c;
+  --ink: #1d1216;
+  --soft: #6b5a60;
+  --card: #fbf6f7;
+  --line: #ead9de;
+  font-family: "Source Sans 3", Inter, sans-serif;
+  color: var(--ink);
+}
+
+.wine h1,
+.wine h2,
+.wine h3 {
+  font-family: "Playfair Display", Georgia, serif;
+}
+
+/* small gold text above a heading */
+.wine-eyebrow {
+  color: var(--gold);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+/* the wine start page, a darkened vineyard photo behind everything */
+.wine-hub {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  /* the content stays at most 1100px wide in the middle, the vineyard shows around it */
+  padding: 40px max(28px, calc((100% - 1100px) / 2)) 24px;
+  box-sizing: border-box;
+  overflow-y: auto;
+  background:
+    linear-gradient(rgba(26, 6, 14, 0.55), rgba(26, 6, 14, 0.75)),
+    url("/wine/vineyard.jpg") center / cover;
+  color: #fff;
+}
+
+/* the big centred heading with room to breathe above the doors */
+.wine-hub-hero {
+  text-align: center;
+  margin: 24px 0 56px;
+}
+
+.wine-hub-title {
+  margin: 0;
+  font-size: clamp(2.2rem, 4vw, 3.4rem);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: #fff;
+}
+
+.wine-hub-title em {
+  font-style: italic;
+  color: var(--gold);
+}
+
+.wine-hub-lead {
+  margin: 14px auto 0;
+  max-width: 46ch;
+  font-size: 1.15rem;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+/* the two big doors, the one under the mouse opens wider */
+.wine-doors {
+  display: flex;
+  gap: 32px;
+  /* about half the screen high, never too small or too big */
+  height: 55vh;
+  min-height: 340px;
+  max-height: 520px;
+}
+
+.wine-door {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 28px;
+  color: #fff;
+  text-decoration: none;
+  transition: flex 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.wine-door:hover {
+  flex: 1.5;
+}
+
+/* the photo has its own layer so it can zoom without moving the text */
+.wine-door-photo {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.wine-door:hover .wine-door-photo {
+  transform: scale(1.06);
+}
+
+/* dark at the bottom so the white text is always readable */
+.wine-door::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 35%, rgba(26, 6, 14, 0.9));
+}
+
+.wine-door-text {
+  position: relative;
+  z-index: 1;
+}
+
+.wine-door-title {
+  margin: 4px 0 0;
+  font-weight: 800;
+  font-size: clamp(1.5rem, 2.2vw, 2rem);
+  color: #fff;
+}
+
+.wine-door-sub {
+  margin: 6px 0 0;
+  font-size: 1rem;
+  color: #f2e8eb;
+  max-width: 34ch;
+}
+
+.wine-door-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  font-weight: 600;
+  color: var(--gold);
+  transition: gap 0.3s;
+}
+
+.wine-door:hover .wine-door-go {
+  gap: 14px;
+}
+
+/* tools that are not built yet are not clickable and a bit paler */
+.wine-door.soon {
+  cursor: default;
+}
+
+.wine-door.soon .wine-door-photo {
+  filter: grayscale(0.4);
+}
+
+.wine-badge {
+  display: inline-block;
+  margin-bottom: 10px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* photo credits, small and centred at the very bottom */
+.wine-credits {
+  margin: auto 0 0;
+  padding-top: 24px;
+  text-align: center;
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.wine-credits a {
+  color: inherit;
+}
+
+/* on a phone the doors are stacked */
+@media (max-width: 768px) {
+  .wine-hub {
+    padding: 16px;
+  }
+
+  .wine-hub-hero {
+    margin: 16px 0 28px;
+  }
+
+  .wine-doors {
+    flex-direction: column;
+    gap: 16px;
+    min-height: 0;
+    height: auto;
+    max-height: none;
+  }
+
+  .wine-door {
+    min-height: 260px;
+  }
+
+  .wine-door:hover {
+    flex: 1;
+  }
+}
+
+
+/* the gems page, the same vineyard page with room for the results */
+.wine-gems {
+  justify-content: flex-start;
+}
+
+.wine-back {
+  align-self: flex-start;
+  color: rgba(255, 255, 255, 0.8);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.wine-back:hover {
+  color: #fff;
+}
+
+/* the bottle rack, a dark glass shelf with five bottles standing on a wooden edge */
+.wine-rack {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: clamp(16px, 4vw, 56px);
+  padding: 36px 24px 0;
+  border-radius: 20px 20px 6px 6px;
+  background: rgba(26, 6, 14, 0.55);
+  backdrop-filter: blur(6px);
+  border-bottom: 10px solid #6b4a2e;
+}
+
+.wine-bottle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: rgba(255, 255, 255, 0.75);
+  font: inherit;
+  font-weight: 600;
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), color 0.2s;
+}
+
+.wine-bottle:hover {
+  transform: translateY(-6px);
+  color: #fff;
+}
+
+/* the picked bottle lifts up and glows */
+.wine-bottle.picked {
+  transform: translateY(-16px);
+  color: var(--gold);
+}
+
+.wine-bottle.picked .wine-bottle-shape {
+  filter: drop-shadow(0 0 14px rgba(231, 196, 108, 0.55));
+}
+
+/* the glass, a neck with a dark cap on top of a round body */
+.wine-bottle-shape {
+  position: relative;
+  width: 48px;
+  height: 160px;
+}
+
+.wine-bottle-shape::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 14px;
+  height: 56px;
+  transform: translateX(-50%);
+  border-radius: 4px 4px 2px 2px;
+  background: linear-gradient(#2a0814 0 16px, var(--tint) 16px);
+}
+
+.wine-bottle-shape::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 48px;
+  height: 110px;
+  border-radius: 20px 20px 8px 8px;
+  background: var(--tint);
+  box-shadow: inset -8px 0 0 rgba(0, 0, 0, 0.18), inset 6px 0 0 rgba(255, 255, 255, 0.18);
+}
+
+.wine-bottle-label {
+  padding-bottom: 14px;
+}
+
+/* the results open under the rack */
+.wine-results {
+  margin-top: 48px;
+  scroll-margin-top: 24px;
+}
+
+.wine-results-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 20px;
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+  color: #fff;
+}
+
+.wine-results-count {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(231, 196, 108, 0.2);
+  color: var(--gold);
+  font-family: "Source Sans 3", Inter, sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.wine-results-note {
+  color: rgba(255, 255, 255, 0.8);
+}
+
+/* the labels, cream paper with a thin gold frame like a real wine label */
+.wine-labels {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 24px;
+  padding-bottom: 24px;
+}
+
+.wine-label {
+  position: relative;
+  padding: 28px 24px 22px;
+  border-radius: 6px;
+  background: #fbf6ee;
+  color: var(--ink);
+  text-align: center;
+  outline: 1px solid #c9a96b;
+  outline-offset: -10px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+}
+
+.wine-label-top {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--soft);
+}
+
+.wine-label-name {
+  margin: 6px 0 10px;
+  font-size: 1.7rem;
+  font-weight: 800;
+  color: var(--claret);
+}
+
+.wine-label-tag {
+  display: inline-block;
+  padding: 3px 10px;
+  border: 1px solid var(--claret);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--claret);
+}
+
+.wine-label-why {
+  margin: 14px 0 0;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.wine-label-style {
+  margin: 8px 0 0;
+  font-style: italic;
+  color: var(--soft);
+}
+
+.wine-producers {
+  display: grid;
+  gap: 10px;
+  margin: 18px 0 0;
+  padding: 14px 0 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+  text-align: left;
+}
+
+.wine-producers li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 12px;
+}
+
+.wine-producer-name {
+  font-weight: 700;
+}
+
+.wine-producer-price {
+  font-weight: 600;
+  color: var(--claret);
+  white-space: nowrap;
+}
+
+/* price not available is shown quieter */
+.wine-producer-price.unknown {
+  font-weight: 400;
+  font-style: italic;
+  color: var(--soft);
+}
+
+.wine-producer-note {
+  grid-column: 1 / -1;
+  font-size: 0.9rem;
+  color: var(--soft);
+}
+
+/* small badge on labels the ai guide found */
+.wine-ai-tag {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--claret);
+  color: var(--gold);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+/* smaller bottles on a phone so all five fit */
+@media (max-width: 768px) {
+  .wine-rack {
+    gap: 8px;
+    padding: 24px 8px 0;
+  }
+
+  .wine-bottle-shape {
+    transform: scale(0.8);
+  }
+}
+
+
+/* the slim bar with budget and currency above the picks */
+.wine-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px;
+  margin-bottom: 32px;
+  padding: 16px 20px;
+  border-radius: 14px;
+  background: rgba(26, 6, 14, 0.55);
+  backdrop-filter: blur(6px);
+}
+
+.wine-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.wine-field input,
+.wine-field select {
+  height: 40px;
+  min-width: 160px;
+  padding: 0 12px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.wine-field input::placeholder {
+  color: rgba(255, 255, 255, 0.5);
+}
+
+/* the dropdown list itself has a light background, so dark text there */
+.wine-field select option {
+  color: var(--ink);
+}
+
+.wine-apply,
+.wine-more {
+  height: 40px;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--gold);
+  color: var(--claret);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+
+.wine-apply:hover,
+.wine-more:hover {
+  transform: translateY(-1px);
+}
+
+/* see all sits centred under the picks, quieter than show wines */
+.wine-more-row {
+  display: flex;
+  justify-content: center;
+  margin: 8px 0 24px;
+}
+
+.wine-more {
+  background: transparent;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+}
+
+
+/* the ai guide box under the picks */
+.wine-guide {
+  margin: 16px 0 32px;
+  padding: 24px;
+  border-radius: 20px;
+  border: 1px solid rgba(231, 196, 108, 0.25);
+  background: rgba(26, 6, 14, 0.6);
+  backdrop-filter: blur(8px);
+}
+
+.wine-guide-head h2 {
+  margin: 0;
+  font-size: clamp(1.4rem, 2.5vw, 1.8rem);
+  color: #fff;
+}
+
+.wine-guide-head em {
+  font-style: italic;
+  color: var(--gold);
+}
+
+.wine-guide-head p {
+  margin: 6px 0 0;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+/* suggestion chips for people who do not know what to ask */
+.wine-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.wine-chip {
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s;
+}
+
+.wine-chip:hover {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+/* the conversation, my questions on the right in gold, the guide on the left on cream */
+.wine-chat {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.wine-turn {
+  display: flex;
+  flex-direction: column;
+}
+
+.wine-bubble {
+  max-width: 70ch;
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 16px;
+  line-height: 1.5;
+}
+
+.wine-bubble.user {
+  align-self: flex-end;
+  border-bottom-right-radius: 4px;
+  background: var(--gold);
+  color: var(--claret);
+  font-weight: 600;
+}
+
+.wine-bubble.guide {
+  align-self: flex-start;
+  border-bottom-left-radius: 4px;
+  background: #fbf6ee;
+  color: var(--ink);
+}
+
+.wine-guide-labels {
+  margin-top: 16px;
+}
+
+.wine-thinking {
+  margin: 0;
+  font-style: italic;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.wine-guide-error {
+  margin: 12px 0 0;
+  color: #f3b8b8;
+}
+
+/* the question field and its button */
+.wine-ask {
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.wine-ask input {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  padding: 0 18px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font: inherit;
+  font-size: 1rem;
+}
+
+.wine-ask input::placeholder {
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.wine-ask .wine-apply {
+  height: 46px;
+}
+
+.wine-ask .wine-apply:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
