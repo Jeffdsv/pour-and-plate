@@ -26,8 +26,9 @@ public class WineGuideService {
             Always suggest exactly three different regions.
             At most one of them may come from the known list below. Use web search to find the others,
             real gems that the list does not have yet.
-            Good tips are entry wines from top rated estates, hidden regions, old vines and forgotten grapes,
-            usually under 30 euros a bottle.
+            Good tips are entry wines from top rated estates, hidden regions, old vines and forgotten grapes.
+            Aim for bottles around 15 to 30 euros. Only suggest more expensive wines when the user
+            asks for something special or gives a higher budget.
             Prefer small and family estates and respected quality growers, not big mass market brands.
             Give each region one to three producers and the usual price of their entry bottle in euros
             when you know it.

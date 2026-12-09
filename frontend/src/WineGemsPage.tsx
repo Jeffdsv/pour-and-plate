@@ -24,12 +24,34 @@ const BOTTLES: { colour: WineColour; label: string; tint: string }[] = [
 // how many picks are shown before you click see all
 const PICKS = 3
 
-// best first: a known price that fits, then entry wines from top estates, then my own gems before ai ones
-function rank(gem: GemRegion): number {
+// the price range most people want, the cheapest bottle of a region should land here
+const SWEET_SPOT: Record<Currency, [number, number]> = {
+  SEK: [150, 300],
+  EUR: [14, 28],
+  USD: [16, 32],
+  NOK: [160, 320],
+  DKK: [100, 210],
+  GBP: [12, 24],
+}
+
+// best first: cheapest bottle in the sweet spot, then cheaper, then unknown prices, expensive last
+// entry wines from top estates and my own gems win a tie
+function rank(gem: GemRegion, currency: Currency): number {
+  const [low, high] = SWEET_SPOT[currency]
+  const prices = gem.producers
+    .map((producer) => producer.priceMin)
+    .filter((price): price is number => price !== null)
+
   let score = 0
-  if (gem.producers.some((producer) => producer.priceMin !== null)) score += 4
-  if (gem.tag === 'Entry wine, top rated estate') score += 2
-  if (gem.source === 'CURATED') score += 1
+  if (prices.length === 0) {
+    score = 2
+  } else {
+    const cheapest = Math.min(...prices)
+    if (cheapest >= low && cheapest <= high) score = 6
+    else if (cheapest < low) score = 4
+  }
+  if (gem.tag === 'Entry wine, top rated estate') score += 1
+  if (gem.source === 'CURATED') score += 0.5
   return score
 }
 
@@ -114,7 +136,7 @@ export default function WineGemsPage() {
   }, [gems])
 
   const picked = BOTTLES.find((bottle) => bottle.colour === colour)
-  const sorted = [...gems].sort((a, b) => rank(b) - rank(a))
+    const sorted = [...gems].sort((a, b) => rank(b, currency) - rank(a, currency))
   const shown = showAll ? sorted : sorted.slice(0, PICKS)
   const colourName = picked?.label.toLowerCase()
 
