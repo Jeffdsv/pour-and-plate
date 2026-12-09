@@ -11,6 +11,8 @@ import EveryonePage from './EveryonePage'
 import SidePanel from './SidePanel'
 import HomePage from './HomePage'
 import ComingSoonPage from './ComingSoonPage'
+import WineHubPage from './WineHubPage'
+import WineGemsPage from './WineGemsPage'
 import StatsPage from './StatsPage'
 import TogetherPage from './TogetherPage'
 
@@ -138,10 +140,9 @@ function App() {
           }
         />
 
-        <Route
-          path="/wine"
-          element={<ComingSoonPage icon="🍷" title="Wine" text="Grapes, and which wine goes with which meal." />}
-        />
+        <Route path="/wine" element={<WineHubPage />} />
+        <Route path="/wine/gems" element={<WineGemsPage />} />
+
         <Route
           path="/beer"
           element={<ComingSoonPage icon="🍺" title="Beer" text="Tips, beer styles and my own brewing notes." />}
