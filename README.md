@@ -184,6 +184,8 @@ cd tasting-service
 
 37 tests: unit tests for the rating rules, service tests with Mockito, and integration tests that start a real PostgreSQL in Docker with Testcontainers and send real HTTP requests to the app, logged in with CSRF like a browser. Docker needs to be running.
 
+About 86% of the backend lines are covered by tests (measured with JaCoCo). Every GitHub Actions run shows the coverage on its summary page, and the full report can be downloaded there.
+
 ## What I learned so far
 
 - The hardest part was narrowing down exactly what I wanted to build. I started with wine, beer and restaurants all at once, and ended up focusing on restaurants first.
