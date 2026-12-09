@@ -44,13 +44,14 @@ public class WineGuideStore {
 
             // producers we already have in this region are skipped
             for (CleanProducer producer : label.producers()) {
+                // ai producers get the colours of their label
                 jdbc.update("""
-                        INSERT INTO wine_producer (region_id, name, note, price_min_eur, price_max_eur, source)
-                        VALUES (?, ?, ?, ?, ?, 'AI')
+                        INSERT INTO wine_producer (region_id, name, note, price_min_eur, price_max_eur, colours, source)
+                        VALUES (?, ?, ?, ?, ?, string_to_array(?, ','), 'AI')
                         ON CONFLICT (region_id, name) DO NOTHING
                         """,
                         region.id(), producer.name(), producer.note(),
-                        producer.priceMinEur(), producer.priceMaxEur());
+                        producer.priceMinEur(), producer.priceMaxEur(), String.join(",", label.colours()));
             }
             names.add(region.name());
         }

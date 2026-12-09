@@ -458,3 +458,86 @@
     transform: scale(0.8);
   }
 }
+
+
+/* the slim bar with budget and currency above the picks */
+.wine-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px;
+  margin-bottom: 32px;
+  padding: 16px 20px;
+  border-radius: 14px;
+  background: rgba(26, 6, 14, 0.55);
+  backdrop-filter: blur(6px);
+}
+
+.wine-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.wine-field input,
+.wine-field select {
+  height: 40px;
+  min-width: 160px;
+  padding: 0 12px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.wine-field input::placeholder {
+  color: rgba(255, 255, 255, 0.5);
+}
+
+/* the dropdown list itself has a light background, so dark text there */
+.wine-field select option {
+  color: var(--ink);
+}
+
+.wine-apply,
+.wine-more {
+  height: 40px;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--gold);
+  color: var(--claret);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+
+.wine-apply:hover,
+.wine-more:hover {
+  transform: translateY(-1px);
+}
+
+/* see all sits centred under the picks, quieter than show wines */
+.wine-more-row {
+  display: flex;
+  justify-content: center;
+  margin: 8px 0 24px;
+}
+
+.wine-more {
+  background: transparent;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+}

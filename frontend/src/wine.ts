@@ -1,10 +1,13 @@
-import { apiFetch } from './api'
+import { apiFetch, csrfHeaders } from './api'
 
 // the bottles in the rack, the same list as WineColour in java
 export type WineColour = 'RED' | 'WHITE' | 'ROSE' | 'SPARKLING' | 'ORANGE'
 
 // the currencies a user can pick, the same list as CurrencyCode in java
 export type Currency = 'SEK' | 'EUR' | 'USD' | 'NOK' | 'DKK' | 'GBP'
+
+// in the order they are shown in the dropdown
+export const CURRENCIES: Currency[] = ['SEK', 'EUR', 'USD', 'NOK', 'DKK', 'GBP']
 
 // a producer worth looking for, prices are already in my currency and null when unknown
 export interface GemProducer {
@@ -56,6 +59,18 @@ export async function fetchGems(filters: GemFilters): Promise<GemsResponse> {
     throw new Error(`gems api answered ${response.status}`)
   }
   return response.json()
+}
+
+// saves which currency i want prices in
+export async function updateCurrency(currency: Currency): Promise<void> {
+  const response = await apiFetch('/api/users/me/currency', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...csrfHeaders() },
+    body: JSON.stringify({ currency }),
+  })
+  if (!response.ok) {
+    throw new Error(`currency api answered ${response.status}`)
+  }
 }
 
 // a price range like 165 to 275 kr, or one price, or price not available
