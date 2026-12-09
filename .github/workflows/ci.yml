@@ -14,10 +14,10 @@ jobs:
       run:
         working-directory: tasting-service
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       # java 25 like the app, and keep downloaded maven packages between runs so it is faster
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '25'
@@ -33,10 +33,10 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       # node 22 and keep downloaded npm packages between runs
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: '22'
           cache: npm

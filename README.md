@@ -1,5 +1,7 @@
 # Pour & Plate
 
+[![CI](https://github.com/Jeffdsv/pour-and-plate/actions/workflows/ci.yml/badge.svg)](https://github.com/Jeffdsv/pour-and-plate/actions/workflows/ci.yml)
+
 **Live demo:** https://pourandplate.se
 
 > The app scales to zero when nobody is using it, so the first visit can take up to a minute while it wakes up. Accounts are invite only, so ask me for a demo login.
