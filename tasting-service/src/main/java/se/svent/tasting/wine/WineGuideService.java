@@ -27,8 +27,10 @@ public class WineGuideService {
             or to check producers and prices.
             Good tips are entry wines from top rated estates, hidden regions, old vines and forgotten grapes,
             usually under 30 euros a bottle.
+            Prefer small and family estates and respected quality growers, not big mass market brands.
             Suggest one to three regions, each with one to three producers and the usual price of their
             entry bottle in euros when you know it.
+            Keep the whole answer short, at most about 200 words.
 
             Known regions:
             %s
@@ -37,7 +39,14 @@ public class WineGuideService {
     private static final String FORMAT_PROMPT = """
             Turn the wine guide answer below into the requested format.
             Keep the facts from the answer and do not add new regions or producers.
+            Write the region name alone, like Morgon, without the wider area in brackets.
+            If the region is in the known list, use exactly the name from the list.
             Write prices in euros, or 0 when the answer gives no price.
+            The reply talks directly to the user about the wines.
+            Never mention the answer, the format, or that something was cut off.
+
+            Known regions:
+            %s
             """;
 
     private final AnthropicClient claude;
@@ -52,16 +61,18 @@ public class WineGuideService {
 
     // the whole guide answer for one question
     public GuideAnswer ask(String question, List<GuideTurn> history) {
-        String research = research(question, history);
-        return format(research);
+        // read once and used in both steps
+        String known = knownRegions();
+        String research = research(question, history, known);
+        return format(research, known);
     }
 
     // step 1, haiku answers in plain text and may search the web
-    private String research(String question, List<GuideTurn> history) {
+    private String research(String question, List<GuideTurn> history, String known) {
         MessageCreateParams.Builder params = MessageCreateParams.builder()
                 .model(model)
-                .maxTokens(1500)
-                .system(RESEARCH_PROMPT.formatted(knownRegions()))
+                .maxTokens(3000)
+                .system(RESEARCH_PROMPT.formatted(known))
                 .addTool(WebSearchTool20250305.builder().maxUses(2).build());
 
         // the last messages of the conversation, so follow up questions make sense
@@ -84,11 +95,11 @@ public class WineGuideService {
     }
 
     // step 2, the same answer turned into the label form, no web search here
-    private GuideAnswer format(String research) {
+    private GuideAnswer format(String research, String known) {
         StructuredMessageCreateParams<GuideAnswer> params = MessageCreateParams.builder()
                 .model(model)
                 .maxTokens(2000)
-                .system(FORMAT_PROMPT)
+                .system(FORMAT_PROMPT.formatted(known))
                 .outputConfig(GuideAnswer.class)
                 .addUserMessage(research)
                 .build();

@@ -117,4 +117,14 @@ class WineGemApiIntegrationTest {
 
         assertThat(response.statusCode()).isEqualTo(400);
     }
+
+    // the tests have no api key, so the guide is turned off and says so
+    @Test
+    void guideWithoutKey_returns503() throws Exception {
+        HttpResponse<String> response = api.post("/api/wine/guide", """
+                { "message": "A red wine?", "history": [] }
+                """);
+
+        assertThat(response.statusCode()).isEqualTo(503);
+    }
 }

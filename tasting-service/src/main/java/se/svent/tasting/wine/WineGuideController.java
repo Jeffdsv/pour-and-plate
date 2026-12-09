@@ -30,7 +30,7 @@ public class WineGuideController {
 
     // what the frontend sends, the question and the last messages of the conversation
     public record GuideRequest(@NotBlank @Size(max = 500) String message,
-                               @Size(max = 20) List<GuideTurn> history) {
+                               @Size(max = 20) List<@Valid GuideTurn> history) {
     }
 
     // the guide reply and its labels, in the same format as the gems page
