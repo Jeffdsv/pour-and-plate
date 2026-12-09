@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import { Link } from 'react-router'
+import GemLabel from './GemLabel'
+import WineGuide from './WineGuide'
 import {
   CURRENCIES,
   fetchGems,
-  formatPrice,
   updateCurrency,
   type Currency,
   type GemRegion,
@@ -30,36 +31,6 @@ function rank(gem: GemRegion): number {
   if (gem.tag === 'Entry wine, top rated estate') score += 2
   if (gem.source === 'CURATED') score += 1
   return score
-}
-
-// one wine label, design A: country and grapes small, the region big, then the story and producers
-function GemLabel({ gem, currency }: { gem: GemRegion; currency: Currency }) {
-  return (
-    <article className="wine-label">
-      {gem.source === 'AI' && <span className="wine-ai-tag" title="Found by the AI guide">AI</span>}
-      <p className="wine-label-top">
-        {gem.country} · {gem.grapes}
-      </p>
-      <h3 className="wine-label-name">{gem.region}</h3>
-      <span className="wine-label-tag">{gem.tag}</span>
-      <p className="wine-label-why">{gem.why}</p>
-      {gem.style && <p className="wine-label-style">{gem.style}</p>}
-
-      {gem.producers.length > 0 && (
-        <ul className="wine-producers">
-          {gem.producers.map((producer) => (
-            <li key={producer.name}>
-              <span className="wine-producer-name">{producer.name}</span>
-              <span className={`wine-producer-price${producer.priceMin === null ? ' unknown' : ''}`}>
-                {formatPrice(producer, currency)}
-              </span>
-              {producer.note && <span className="wine-producer-note">{producer.note}</span>}
-            </li>
-          ))}
-        </ul>
-      )}
-    </article>
-  )
 }
 
 // the gems page: pick a bottle, get three picks, see all if you want
@@ -202,6 +173,8 @@ export default function WineGemsPage() {
               Show wines
             </button>
           </form>
+
+          <WineGuide />
 
           <h2 className="wine-results-title">
             {showAll ? `All ${colourName} gems` : `Top ${colourName} picks`}

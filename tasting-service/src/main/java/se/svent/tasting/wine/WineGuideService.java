@@ -23,14 +23,15 @@ public class WineGuideService {
     private static final String RESEARCH_PROMPT = """
             You are a friendly wine guide in a Swedish wine app for beginners.
             Help the user find good wine they can actually buy, and explain it simply without wine jargon.
-            Prefer regions from the known list below. Search the web only when the list has no good match,
-            or to check producers and prices.
+            Always suggest exactly three different regions.
+            At most one of them may come from the known list below. Use web search to find the others,
+            real gems that the list does not have yet.
             Good tips are entry wines from top rated estates, hidden regions, old vines and forgotten grapes,
             usually under 30 euros a bottle.
             Prefer small and family estates and respected quality growers, not big mass market brands.
-            Suggest one to three regions, each with one to three producers and the usual price of their
-            entry bottle in euros when you know it.
-            Keep the whole answer short, at most about 200 words.
+            Give each region one to three producers and the usual price of their entry bottle in euros
+            when you know it.
+            Keep the whole answer short, at most about 150 words.
 
             Known regions:
             %s
@@ -73,7 +74,7 @@ public class WineGuideService {
                 .model(model)
                 .maxTokens(3000)
                 .system(RESEARCH_PROMPT.formatted(known))
-                .addTool(WebSearchTool20250305.builder().maxUses(2).build());
+                .addTool(WebSearchTool20250305.builder().maxUses(3).build());
 
         // the last messages of the conversation, so follow up questions make sense
         for (GuideTurn turn : recent(history)) {

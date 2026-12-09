@@ -84,3 +84,36 @@ export function formatPrice(producer: GemProducer, currency: Currency): string {
   }
   return `${format.format(producer.priceMin)} – ${format.format(producer.priceMax)}`
 }
+
+
+// one message in the guide conversation, the same as GuideTurn in java
+export interface GuideTurn {
+  role: 'user' | 'guide'
+  text: string
+}
+
+// the guide reply and its labels, prices already in my currency
+export interface GuideResponse {
+  reply: string
+  currency: Currency
+  gems: GemRegion[]
+}
+
+// asks the ai guide, a failed answer becomes an error with a message the page can show
+export async function askGuide(message: string, history: GuideTurn[]): Promise<GuideResponse> {
+  const response = await apiFetch('/api/wine/guide', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...csrfHeaders() },
+    body: JSON.stringify({ message, history }),
+  })
+  if (response.status === 429) {
+    throw new Error('You have used all of your 40 questions today. Try again tomorrow.')
+  }
+  if (response.status === 503) {
+    throw new Error('The guide is resting right now. Try again in a while.')
+  }
+  if (!response.ok) {
+    throw new Error('Something went wrong. Try again.')
+  }
+  return response.json()
+}
