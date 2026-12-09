@@ -152,6 +152,8 @@ Open http://localhost. Both passwords in `SPRING_DATASOURCE_PASSWORD` and `POSTG
 
 Everything except login and invites needs a logged in session. Requests that change something also need the `X-XSRF-TOKEN` header.
 
+When the backend runs locally, the full API documentation is at http://localhost:8081/swagger-ui.html (made by springdoc-openapi from the code).
+
 | Method | URL | What it does |
 | --- | --- | --- |
 | `POST` | `/api/auth/login` | Log in |

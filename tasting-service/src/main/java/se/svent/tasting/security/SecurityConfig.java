@@ -24,6 +24,8 @@ public class SecurityConfig {
                 // who may call what, checked from top to bottom, the first rule that matches wins
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/login", "/actuator/health/**", "/error").permitAll()
+                        // the api documentation, only reachable locally because the backend is internal on azure
+                        .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         // a friend with a link is not logged in yet, so checking and accepting must be open
                         .requestMatchers(HttpMethod.GET, "/api/invites/*").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/invites/*/accept").permitAll()
