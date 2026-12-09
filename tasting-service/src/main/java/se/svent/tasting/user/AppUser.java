@@ -2,6 +2,7 @@ package se.svent.tasting.user;
 
 import jakarta.persistence.*;
 import se.svent.tasting.common.BaseEntity;
+import se.svent.tasting.currency.CurrencyCode;
 
 // one person who can log in, me as admin or a friend
 // called AppUser because User is a reserved word in postgres
@@ -23,6 +24,11 @@ public class AppUser extends BaseEntity {
     @Column(nullable = false, length = 20)
     private Role role;
 
+    // the currency prices are shown in, SEK until the user picks another
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 3)
+    private CurrencyCode currency = CurrencyCode.SEK;
+
     protected AppUser() {
     }
 
@@ -42,4 +48,11 @@ public class AppUser extends BaseEntity {
     public String getDisplayName() { return displayName; }
     public String getPasswordHash() { return passwordHash; }
     public Role getRole() { return role; }
+
+    public CurrencyCode getCurrency() { return currency; }
+
+    // the user picks another currency for prices
+    public void changeCurrency(CurrencyCode currency) {
+        this.currency = currency;
+    }
 }

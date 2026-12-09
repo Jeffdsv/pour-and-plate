@@ -48,3 +48,6 @@ app:
     password: ${ADMIN_PASSWORD:}
   # where the website runs, used to build invite links
   frontend-url: http://localhost:5173
+  # free exchange rates from the european central bank, no key needed
+  exchange-rates:
+    url: https://api.frankfurter.dev

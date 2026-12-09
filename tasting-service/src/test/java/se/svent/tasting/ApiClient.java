@@ -43,6 +43,20 @@ public class ApiClient {
         return http.send(request, HttpResponse.BodyHandlers.ofString());
     }
 
+
+    public HttpResponse<String> put(String path, String json) throws Exception {
+        // same as post, a fresh client needs a csrf cookie first
+        if (csrfToken().isEmpty()) {
+            get("/api/auth/me");
+        }
+        HttpRequest request = HttpRequest.newBuilder(url(path))
+                .header("Content-Type", "application/json")
+                .header("X-XSRF-TOKEN", csrfToken())
+                .PUT(HttpRequest.BodyPublishers.ofString(json))
+                .build();
+        return http.send(request, HttpResponse.BodyHandlers.ofString());
+    }
+
     // finds the csrf token spring put in the cookie jar
     private String csrfToken() {
         return cookies.getCookieStore().getCookies().stream()
