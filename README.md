@@ -19,8 +19,8 @@ Most apps are pretty bad at finding hidden gems. So the idea is simple: a map th
 | ![Near me](docs/screenshots/nearme.png) | ![My stats](docs/screenshots/stats.png) |
 | **Wine** | **Top picks** |
 | ![Wine](docs/screenshots/winehub.png) | ![Top picks](docs/screenshots/winepicks.png) |
-| **The bottle rack and the AI guide** | |
-| ![The bottle rack and the AI guide](docs/screenshots/winegems.png) | |
+| **The bottle rack and the AI guide** | **Monitoring with Application Insights** |
+| ![The bottle rack and the AI guide](docs/screenshots/winegems.png) | ![Application map](docs/screenshots/appmap.png) |
 
 ## What it does
 
@@ -56,8 +56,10 @@ Most apps are pretty bad at finding hidden gems. So the idea is simple: a map th
 - **Containers:** Docker multi stage builds, nginx, Docker Compose
 - **Kubernetes:** Helm chart, Gateway API with Envoy Gateway, StatefulSet for Postgres, health probes
 - **Cloud:** Azure Container Apps (scales to zero), Azure Database for PostgreSQL, GitHub Container Registry, own domain with free managed certificates
-- **Tests:** JUnit, Mockito and Testcontainers, coverage with JaCoCo
-- **CI/CD:** GitHub Actions runs the tests, lint and build on every pull request. Jenkins runs the tests, builds both images tagged with the commit id, pushes them, and deploys to both Azure and my local Kubernetes cluster on every commit to main
+- **Infrastructure as Code:** Terraform with the azurerm provider
+- **Monitoring:** Azure Application Insights with the Java agent
+- **Tests:** JUnit, Mockito and Testcontainers for the backend, coverage with JaCoCo, Playwright browser tests for the frontend
+- **CI/CD:** GitHub Actions runs the tests, lint, build and browser tests on every pull request. Jenkins runs the tests, builds both images tagged with the commit id, pushes them, and deploys to both Azure and my local Kubernetes cluster on every commit to main
 - **API docs:** OpenAPI with springdoc and Swagger UI
 
 ## Architecture
@@ -70,6 +72,7 @@ flowchart LR
         S --> P[(PostgreSQL)]
         S --> C[Claude API]
         S --> F[Frankfurter rates]
+        S -.-> M[Application Insights]
     end
     subgraph Delivery
         G[GitHub] --> J[Jenkins]
@@ -119,7 +122,7 @@ The places come from two open sources, and neither is perfect on its own. Overtu
 
 ## CI/CD and deployment
 
-Every pull request runs GitHub Actions: the backend tests with a coverage summary, and lint and build for the frontend. I work on feature branches and merge through pull requests.
+Every pull request runs GitHub Actions: the backend tests with a coverage summary, and lint, build and the Playwright browser tests for the frontend. I work on feature branches and merge through pull requests.
 
 Jenkins runs in Docker on my PC and checks GitHub every 5 minutes. On every new commit it:
 
@@ -128,6 +131,21 @@ Jenkins runs in Docker on my PC and checks GitHub every 5 minutes. On every new 
 3. Pushes them to GitHub Container Registry
 4. Deploys to Azure Container Apps with a service principal that only has access to this resource group
 5. Deploys to my local Kubernetes cluster with `helm upgrade --install`, and fails the build if the new pods never get healthy. If Kubernetes is turned off on my PC, this step is skipped instead of failing
+
+## Infrastructure as Code
+
+The whole Azure setup is described with Terraform in [`terraform/`](terraform): the resource group, Log Analytics, Application Insights, the Container Apps environment, both apps with their secrets and health probes, and the PostgreSQL server.
+
+- **Imported, not rebuilt.** Everything was already running, so I used Terraform's import blocks to take it over. The goal was `terraform plan` saying no changes, which proves the code matches what runs in Azure.
+- **Resources point to each other.** The apps use the environment's id, and the backend's database URL comes from the server's address, so Terraform knows what depends on what.
+- **Jenkins and Terraform never fight.** Jenkins sets a new image tag on every deploy, so Terraform ignores the image tag.
+- **No secrets in Git.** Passwords and keys come from a local `terraform.tfvars`, and the state file stays out of Git.
+
+## Monitoring
+
+The backend image includes the Application Insights Java agent. It measures every request, database query and call to other services without any changes to the Java code. The connection string is a Container Apps secret, created by Terraform. Locally there is no connection string, so the agent stays quiet.
+
+The application map shows the backend with its three dependencies: PostgreSQL at about 20 ms per query, Frankfurter for the exchange rates, and the Claude API at about 14 seconds per call. That made it clear that the AI guide is by far the slowest part of the app, mostly because of the web search.
 
 ## Design decisions
 
@@ -218,9 +236,16 @@ cd tasting-service
 ./mvnw test
 ```
 
-62 tests: unit tests for the rating rules and the AI answer cleaning, service tests with Mockito, and integration tests that start a real PostgreSQL in Docker with Testcontainers and send real HTTP requests to the app, logged in with CSRF like a browser. Docker needs to be running.
+**Backend:** 62 tests: unit tests for the rating rules and the AI answer cleaning, service tests with Mockito, and integration tests that start a real PostgreSQL in Docker with Testcontainers and send real HTTP requests to the app, logged in with CSRF like a browser. Docker needs to be running.
 
 About 86% of the backend lines are covered by tests (measured with JaCoCo). Every GitHub Actions run shows the coverage on its summary page, and the full report can be downloaded there.
+
+**Frontend:** 6 Playwright tests open the app in a real Chromium and click through it like a user: the login page, a wrong password, logging in, picking a wine bottle and seeing all gems, the AI guide answering a suggestion, and the message when the daily limit is reached. The API is faked in each test with `page.route`, so they need no backend, database or Claude credits, and run in a few seconds.
+
+```bash
+cd frontend
+npm run test:e2e
+```
 
 ## What I learned so far
 
@@ -228,6 +253,7 @@ About 86% of the backend lines are covered by tests (measured with JaCoCo). Ever
 - I like errors. Sitting with a problem until I understand why it happens is how I learn the most.
 - Getting the app online took a lot longer than I expected. Pushing my Docker images to GitHub's container registry kept failing with "denied", and once the app was on Azure I couldn't log in at all. After a couple of hours of reading logs I found the cause: nginx was still calling the backend on the wrong port.
 - Some bugs only showed up in special cases. A popup near the top of the map got stuck half see-through, and it turned out React was giving it a "new" position on every redraw, which made the map reopen it over and over.
+- Monitoring showed things I would never have guessed. The first requests after the app wakes up take about 3 seconds, and each call to the AI takes about 14.
 - Working with an AI model was a new kind of testing. I had to look at real answers and adjust the instructions: it put brackets in region names, picked big brands, and once told the user that its own answer had been cut off.
 - I learned the hard way that you never edit a database migration after it has run. I changed the formatting of an old Flyway file, and the app refused to start until I understood why.
 - Every new idea meant going back and changing code I had already written. I spent a lot of time trying to keep the code clean and not repeat myself, for example by making small components that the popups could share.
