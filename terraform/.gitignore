@@ -1,0 +1,7 @@
+# the state can hold passwords and keys, it never goes in git
+*.tfstate
+*.tfstate.*
+.terraform/
+# local values like the subscription id stay on my pc
+*.tfvars
+crash.log
