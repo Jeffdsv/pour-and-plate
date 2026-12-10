@@ -19,6 +19,10 @@ WORKDIR /app
 RUN useradd --system app
 USER app
 
+# the application insights agent measures requests, database calls and calls to the claude api
+# without a connection string it stays quiet, so it does nothing when running locally
+ADD --chown=app https://repo1.maven.org/maven2/com/microsoft/azure/applicationinsights-agent/3.7.9/applicationinsights-agent-3.7.9.jar /app/applicationinsights-agent.jar
+
 COPY --from=build /app/target/*.jar app.jar
 EXPOSE 8081
-ENTRYPOINT ["java", "-jar", "app.jar"]
+ENTRYPOINT ["java", "-javaagent:/app/applicationinsights-agent.jar", "-jar", "app.jar"]

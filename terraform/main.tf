@@ -19,6 +19,15 @@ resource "azurerm_log_analytics_workspace" "main" {
   }
 }
 
+# application insights keeps requests, response times, errors and calls to other services
+resource "azurerm_application_insights" "main" {
+  name                = "pourplate-insights"
+  location            = "northeurope"
+  resource_group_name = azurerm_resource_group.main.name
+  workspace_id        = azurerm_log_analytics_workspace.main.id
+  application_type    = "java"
+}
+
 # the database, the smallest burstable size
 resource "azurerm_postgresql_flexible_server" "main" {
   name                          = "pourplate-db-ne"
@@ -82,6 +91,12 @@ resource "azurerm_container_app" "backend" {
     value = var.anthropic_api_key
   }
 
+  # where the java agent sends its measurements
+  secret {
+    name  = "appinsights-connection"
+    value = azurerm_application_insights.main.connection_string
+  }
+
   ingress {
     external_enabled           = false
     allow_insecure_connections = true
@@ -133,6 +148,17 @@ resource "azurerm_container_app" "backend" {
       env {
         name        = "ANTHROPIC_API_KEY"
         secret_name = "anthropic-api-key"
+      }
+
+      env {
+        name        = "APPLICATIONINSIGHTS_CONNECTION_STRING"
+        secret_name = "appinsights-connection"
+      }
+
+      # the name the backend gets in the application insights dashboards
+      env {
+        name  = "APPLICATIONINSIGHTS_ROLE_NAME"
+        value = "backend"
       }
 
       liveness_probe {
