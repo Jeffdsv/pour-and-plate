@@ -8,7 +8,7 @@
 
 I love food, beer and wine, and I brew my own beer. Whenever friends, family or I find a good restaurant, wine or beer, I want an easy way to remember it and share it. I also want to keep track of new places I'd like to go.
 
-Most apps are pretty bad at finding hidden gems. So the idea is simple: a map that shows restaurants with their average score, my own recommendations, and the places I want to visit.
+Most apps are pretty bad at finding hidden gems. So the idea is simple: a map that shows restaurants with their average score, my own recommendations, and the places I want to visit. And for wine, a guide that helps beginners find hidden gems without paying for the famous names.
 
 ## Screenshots
 
@@ -17,6 +17,11 @@ Most apps are pretty bad at finding hidden gems. So the idea is simple: a map th
 | ![The map](docs/screenshots/map.png) | ![Top rated](docs/screenshots/toprated.png) |
 | **Near me** | **My stats** |
 | ![Near me](docs/screenshots/nearme.png) | ![My stats](docs/screenshots/stats.png) |
+| **Wine** | **Top picks** |
+| ![Wine](docs/screenshots/winehub.png) | ![Top picks](docs/screenshots/winepicks.png) |
+| **The bottle rack and the AI guide** | |
+| ![The bottle rack and the AI guide](docs/screenshots/winegems.png) | |
+
 ## What it does
 
 - A map of about 45,000 food and drink places in Sweden, from Overture Maps and OpenStreetMap, grouped into bubbles that split up as you zoom in
@@ -32,17 +37,28 @@ Most apps are pretty bad at finding hidden gems. So the idea is simple: a map th
 - Go together: places two or more of us want to visit
 - My stats: my taste profile per kind of food, and the latest from my friends
 
+**Wine**
+
+- Pick a bottle in the rack (red, white, rosé, sparkling or orange) and get the three best picks, shown as wine labels with the region, the grapes, why it is worth trying and producers with prices
+- About 60 curated regions and 140 producers, from entry wines from top rated estates to hidden regions, old vines and forgotten grapes
+- The picks favour bottles around 150 to 300 kr. Expensive wines are still there if you raise the budget or ask the guide for something special
+- A max price per bottle, and prices in your own currency (SEK, EUR, USD, NOK, DKK or GBP) with daily exchange rates from the European Central Bank
+- An AI guide you can chat with. It suggests three regions, checks my own list first and searches the web for new gems. What it finds is saved and shown with a small AI tag
+
 ## Tech stack
 
 - **Backend:** Java 25, Spring Boot 4, Spring Security (session login, BCrypt, CSRF), Spring Session JDBC, Maven
 - **Database:** PostgreSQL 18 with Flyway migrations, hand written SQL for the summaries and rankings
 - **Frontend:** React, TypeScript, Vite, Leaflet with a MapLibre vector map
 - **Data:** DuckDB to read and merge Overture Maps and OpenStreetMap
+- **AI:** Claude Haiku through the official Anthropic Java SDK, with web search and structured JSON output
+- **External APIs:** Frankfurter for daily ECB exchange rates, Google Maps Embed
 - **Containers:** Docker multi stage builds, nginx, Docker Compose
 - **Kubernetes:** Helm chart, Gateway API with Envoy Gateway, StatefulSet for Postgres, health probes
 - **Cloud:** Azure Container Apps (scales to zero), Azure Database for PostgreSQL, GitHub Container Registry, own domain with free managed certificates
-- **Tests:** JUnit, Mockito and Testcontainers
-- **CI/CD:** Jenkins pipeline that runs the tests, builds both images tagged with the commit id, pushes them, and deploys to both Azure and my local Kubernetes cluster on every commit
+- **Tests:** JUnit, Mockito and Testcontainers, coverage with JaCoCo
+- **CI/CD:** GitHub Actions runs the tests, lint and build on every pull request. Jenkins runs the tests, builds both images tagged with the commit id, pushes them, and deploys to both Azure and my local Kubernetes cluster on every commit to main
+- **API docs:** OpenAPI with springdoc and Swagger UI
 
 ## Architecture
 
@@ -52,6 +68,8 @@ flowchart LR
         B[Browser] --> N[nginx with the React app]
         N -- /api --> S[Spring Boot]
         S --> P[(PostgreSQL)]
+        S --> C[Claude API]
+        S --> F[Frankfurter rates]
     end
     subgraph Delivery
         G[GitHub] --> J[Jenkins]
@@ -78,6 +96,17 @@ All queries are hand written native SQL in Spring Data `@Query`, each with an in
 | Latest from friends | The newest three reviews from each friend | Window function `ROW_NUMBER() OVER (PARTITION BY user ORDER BY updated_at DESC)` for top N per group ([query](tasting-service/src/main/java/se/svent/tasting/restaurant/RestaurantRepository.java)) |
 | Everyone map  | Each place once, with who visited, who wants to go and the shared score | `COUNT(*) FILTER (WHERE ...)`, `AVG`, `STRING_AGG` ([query](tasting-service/src/main/java/se/svent/tasting/restaurant/RestaurantRepository.java)) |
 
+## The AI wine guide
+
+The guide is the part I am most proud of, because a language model can be confidently wrong and I wanted the app to stay trustworthy anyway.
+
+- **Database first, then the web.** Every question sends Haiku a short list of the regions I already have. It may use at most one of them and must search the web for the others, at most 3 searches per question.
+- **Two calls per question.** Web search always adds source links to the answer, and the API does not allow those together with structured output. So the first call does the research in plain text, and the second turns that text into exact JSON in the same shape as my database tables.
+- **The backend checks everything.** Colours and tags must be one of the allowed values, text is cut to fit the columns, prices of 0 or nonsense become "Price not available", and there are never more than three labels. Nothing from the model is saved before that.
+- **Saved with its source.** New regions and producers are stored with `source = 'AI'` and get a small AI tag on the page. My own curated text is never overwritten.
+- **Costs under control.** Each user has 40 questions a day, counted with a single atomic SQL statement. The key lives in an environment variable locally and a secret on Azure, and the account has a small prepaid amount with auto reload off.
+- **Tested without the real model.** The endpoint tests replace the guide with a Mockito fake, so they run in CI with no key and cost nothing.
+
 ## Data pipeline
 
 The places come from two open sources, and neither is perfect on its own. Overture has more places but some are old, OpenStreetMap is often more up to date. The scripts are in [`scripts/`](scripts) and the [scripts README](scripts/README.md) has the monthly refresh order.
@@ -90,13 +119,15 @@ The places come from two open sources, and neither is perfect on its own. Overtu
 
 ## CI/CD and deployment
 
+Every pull request runs GitHub Actions: the backend tests with a coverage summary, and lint and build for the frontend. I work on feature branches and merge through pull requests.
+
 Jenkins runs in Docker on my PC and checks GitHub every 5 minutes. On every new commit it:
 
 1. Runs all backend tests in a Maven container, with Testcontainers starting a real PostgreSQL
 2. Builds the backend and frontend images, tagged with the commit id instead of `latest`, so I always know which code is running where
 3. Pushes them to GitHub Container Registry
 4. Deploys to Azure Container Apps with a service principal that only has access to this resource group
-5. Deploys to my local Kubernetes cluster with `helm upgrade --install`, and fails the build if the new pods never get healthy
+5. Deploys to my local Kubernetes cluster with `helm upgrade --install`, and fails the build if the new pods never get healthy. If Kubernetes is turned off on my PC, this step is skipped instead of failing
 
 ## Design decisions
 
@@ -105,6 +136,8 @@ Jenkins runs in Docker on my PC and checks GitHub every 5 minutes. On every new 
 - **Hide instead of delete.** A place that has probably closed is hidden from the map, but kept in the database. My friends' reviews of it are never lost, and it can still be found in search.
 - **No foreign key from reviews to places.** The places are refreshed every month from outside sources, so a place can disappear. A review should never be deleted just because the source data changed.
 - **Gateway API instead of Ingress.** The usual ingress-nginx controller was retired in March 2026, so the Kubernetes setup uses the Gateway API with Envoy Gateway, which is the official successor.
+- **Prices stored in euros.** All wine prices are saved in euros and converted to the user's currency when they are shown. A budget in kronor is turned into euros before the database compares it.
+- **Colours on producers, not only on regions.** A region like Swartland makes both red and white, but a producer known for Syrah should not show up when someone picks white.
 - **Sessions in PostgreSQL.** The backend runs as several copies and scales to zero on Azure. Keeping sessions in the database means you stay logged in no matter which copy answers, or if it restarts.
 
 ## Run locally
@@ -170,6 +203,9 @@ When the backend runs locally, the full API documentation is at http://localhost
 | `GET` | `/api/restaurants/together` | Places two or more of us want to visit |
 | `GET` | `/api/restaurants/taste` | My average ratings per kind of food |
 | `GET` | `/api/restaurants/activity` | The newest reviews from my friends |
+| `GET` | `/api/wine/gems?colour=&country=&grape=&maxPrice=` | Wine gems, all filters optional, prices in my currency |
+| `POST` | `/api/wine/guide` | Ask the AI guide, with the last messages of the conversation |
+| `PUT` | `/api/users/me/currency` | Change which currency prices are shown in |
 | `GET` | `/api/users` | Everyone, with how many places they visited and want to visit |
 | `GET` | `/api/users/{id}/restaurants` | A friend's map, read only |
 | `POST` | `/api/invites` | Create an invite link (admin only) |
@@ -182,7 +218,7 @@ cd tasting-service
 ./mvnw test
 ```
 
-37 tests: unit tests for the rating rules, service tests with Mockito, and integration tests that start a real PostgreSQL in Docker with Testcontainers and send real HTTP requests to the app, logged in with CSRF like a browser. Docker needs to be running.
+62 tests: unit tests for the rating rules and the AI answer cleaning, service tests with Mockito, and integration tests that start a real PostgreSQL in Docker with Testcontainers and send real HTTP requests to the app, logged in with CSRF like a browser. Docker needs to be running.
 
 About 86% of the backend lines are covered by tests (measured with JaCoCo). Every GitHub Actions run shows the coverage on its summary page, and the full report can be downloaded there.
 
@@ -192,12 +228,14 @@ About 86% of the backend lines are covered by tests (measured with JaCoCo). Ever
 - I like errors. Sitting with a problem until I understand why it happens is how I learn the most.
 - Getting the app online took a lot longer than I expected. Pushing my Docker images to GitHub's container registry kept failing with "denied", and once the app was on Azure I couldn't log in at all. After a couple of hours of reading logs I found the cause: nginx was still calling the backend on the wrong port.
 - Some bugs only showed up in special cases. A popup near the top of the map got stuck half see-through, and it turned out React was giving it a "new" position on every redraw, which made the map reopen it over and over.
+- Working with an AI model was a new kind of testing. I had to look at real answers and adjust the instructions: it put brackets in region names, picked big brands, and once told the user that its own answer had been cut off.
 - I learned the hard way that you never edit a database migration after it has run. I changed the formatting of an old Flyway file, and the app refused to start until I understood why.
 - Every new idea meant going back and changing code I had already written. I spent a lot of time trying to keep the code clean and not repeat myself, for example by making small components that the popups could share.
 
 ## Next steps
 
-- Wine and beer sections, with my own recommendations
+- Food and wine pairing, the second AI page
+- A beer section with my own brewing notes
 - My own corrections for places that have the wrong type, and a way to add missing places
 - A separate small project in C# and .NET
 
