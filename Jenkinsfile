@@ -88,25 +88,38 @@ pipeline {
         }
 
 
-        stage('Deploy to local cluster') {
-            steps {
-                // the kubeconfig file from jenkins credentials, kubectl and helm read it through KUBECONFIG
-                withCredentials([file(credentialsId: 'kubeconfig-local', variable: 'KUBECONFIG')]) {
-                    // same images as azure, the cluster finds them in the local docker because jenkins just built them
-                    // wait makes the build fail if the new pods never get ready
-                    sh '''
-                        helm upgrade --install pour-and-plate helm/pour-and-plate \
-                          --namespace pour-and-plate \
-                          --kube-context docker-desktop \
-                          --set backend.image="$REGISTRY/pour-and-plate-backend" \
-                          --set backend.tag="$TAG" \
-                          --set frontend.image="$REGISTRY/pour-and-plate-frontend" \
-                          --set frontend.tag="$TAG" \
-                          --wait --timeout 5m
-                    '''
+                stage('Deploy to local cluster') {
+                    steps {
+                        // the kubeconfig file from jenkins credentials, kubectl and helm read it through KUBECONFIG
+                        withCredentials([file(credentialsId: 'kubeconfig-local', variable: 'KUBECONFIG')]) {
+                            script {
+                                // kubernetes in docker desktop is often turned off to save memory, then this stage is skipped
+                                def reachable = sh(
+                                    returnStatus: true,
+                                    script: 'kubectl --context docker-desktop cluster-info --request-timeout=5s > /dev/null 2>&1'
+                                ) == 0
+
+                                if (!reachable) {
+                                    echo 'Local Kubernetes is off, skipping the local deploy'
+                                    return
+                                }
+
+                                // same images as azure, the cluster finds them in the local docker because jenkins just built them
+                                // wait makes the build fail if the new pods never get ready
+                                sh '''
+                                    helm upgrade --install pour-and-plate helm/pour-and-plate \
+                                      --namespace pour-and-plate \
+                                      --kube-context docker-desktop \
+                                      --set backend.image="$REGISTRY/pour-and-plate-backend" \
+                                      --set backend.tag="$TAG" \
+                                      --set frontend.image="$REGISTRY/pour-and-plate-frontend" \
+                                      --set frontend.tag="$TAG" \
+                                      --wait --timeout 5m
+                                '''
+                            }
+                        }
+                    }
                 }
-            }
-        }
     }
 
     post {
