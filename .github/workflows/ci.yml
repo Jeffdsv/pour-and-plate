@@ -56,3 +56,19 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run build
+
+      # playwright needs its own chromium and the linux libraries it uses
+      - name: Install the browser
+        run: npx playwright install --with-deps chromium
+
+      # the browser tests, the api is faked so no backend is needed
+      - name: Browser tests
+        run: npm run test:e2e
+
+      # screenshots and traces from a failed test, to see what went wrong
+      - name: Keep the test results
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: playwright-results
+          path: frontend/test-results
