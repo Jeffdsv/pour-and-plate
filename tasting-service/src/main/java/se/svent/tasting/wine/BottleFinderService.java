@@ -57,6 +57,9 @@ public class BottleFinderService {
             Turn the sommelier answer below into the requested format.
             Keep the facts from the answer and do not add new bottles.
             Write every why in your own words, never copy sentences from the reviews.
+            Never mention scores, points or ratings from the reviews.
+            Only give a price when the source shows one, otherwise 0.
+            Write every why in your own words, never copy sentences from the reviews.
             The sourceUrl of each bottle must be exactly one of the source links below,
             the one the bottle came from. Leave out a bottle that has no source link.
             Keep each price in the currency the answer gives, or 0 when the answer gives no price.

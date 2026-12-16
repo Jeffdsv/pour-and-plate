@@ -329,12 +329,72 @@
   max-width: 640px;
   margin: 12px auto 0;
   text-align: center;
-  font-size: 1.05rem;
-  color: rgba(255, 255, 255, 0.85);
+  font-size: 0.9rem;
+  color: rgba(255, 255, 255, 0.7);
 }
 
 .pairing-tips p {
   margin: 4px 0;
+}
+
+/* the two switches above the chat, each a pill with two halves */
+.pairing-switches {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin: 24px 0 8px;
+}
+
+.pairing-switch {
+  display: flex;
+  padding: 4px;
+  border-radius: 999px;
+  border: 1px solid rgba(231, 196, 108, 0.35);
+  background: rgba(26, 6, 14, 0.6);
+}
+
+.pairing-switch button {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  color: rgba(255, 255, 255, 0.75);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.pairing-switch button.on {
+  background: var(--gold);
+  color: #3a0c18;
+}
+
+/* the real bottles use the gem labels, only the link to the review is new */
+.pairing-bottles {
+  margin-top: 8px;
+  padding-bottom: 0;
+}
+
+.wine-label-source {
+  display: inline-block;
+  margin-top: 12px;
+  color: var(--claret);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.wine-label-source:hover {
+  text-decoration: underline;
+}
+
+.pairing-disclaimer {
+  margin: 12px 0 0;
+  text-align: center;
+  font-size: 0.85rem;
+  font-style: italic;
+  color: rgba(255, 255, 255, 0.6);
 }
 
 /* the cards for the clicked bottle */

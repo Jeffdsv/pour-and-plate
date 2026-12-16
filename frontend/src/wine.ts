@@ -194,3 +194,62 @@ export async function askPairing(dish: string): Promise<PairingWines> {
   }
   return response.json()
 }
+
+// hidden gems or classics, the same as BottleMode in java
+export type BottleMode = 'GEMS' | 'CLASSICS'
+
+// where the bottles can be bought, the same as BottleMarket in java
+export type BottleMarket = 'SE' | 'ANY'
+
+// one real bottle, price already in my currency and null when unknown, site is like decanter.com
+export interface PairingBottle {
+  rank: number
+  producer: string
+  wine: string
+  country: string | null
+  region: string | null
+  price: number | null
+  why: string
+  sourceUrl: string
+  site: string
+  source: 'CURATED' | 'AI'
+}
+
+export interface PairingBottles {
+  mode: BottleMode
+  market: BottleMarket
+  currency: Currency
+  bottles: PairingBottle[]
+}
+
+// three real bottles for one of the suggested wines, saved ones come back at once
+export async function fetchBottles(
+  kind: number,
+  rank: number,
+  mode: BottleMode,
+  market: BottleMarket,
+): Promise<PairingBottles> {
+  const response = await apiFetch('/api/wine/pairing/bottles', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...csrfHeaders() },
+    body: JSON.stringify({ kind, rank, mode, market }),
+  })
+  if (response.status === 429) {
+    throw new Error('You have used all of your 40 questions today. Try again tomorrow.')
+  }
+  if (response.status === 503) {
+    throw new Error('The sommelier is resting right now. Try again in a while.')
+  }
+  if (!response.ok) {
+    throw new Error('Something went wrong. Try again.')
+  }
+  return response.json()
+}
+
+// one amount like 220 kr, or price not available
+export function formatAmount(amount: number | null, currency: Currency): string {
+  if (amount === null) {
+    return 'Price not available'
+  }
+  return new Intl.NumberFormat('sv-SE', { style: 'currency', currency, maximumFractionDigits: 0 }).format(amount)
+}
