@@ -2,13 +2,19 @@ import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 
 import { Link } from 'react-router'
 import DishArt, { DishArtDefs, KindArt } from './DishArt'
 import GemLabel from './GemLabel'
+import WineGuide from './WineGuide'
+import { explainWineWords } from './wineWords'
 import {
+  askGuide,
   askPairing,
   fetchDishes,
   fetchPairing,
   MATCH_LABELS,
+  type GuideResponse,
   type PairingDish,
+  type PairingWine,
   type PairingWines,
+  type WineColour,
 } from './wine'
 import './wine.css'
 import './pairing.css'
@@ -23,6 +29,15 @@ const DISH_COLOURS: Record<string, string> = {
   Asian: '#8a2a2a',
   Pasta: '#a8782a',
   Cheese: '#8a7a2a',
+}
+
+// the colour of the glass for each kind of wine, the same as the rack on the gems page
+const TINTS: Record<WineColour, string> = {
+  RED: '#6b0f2a',
+  WHITE: '#e8d98c',
+  ROSE: '#e9a2a6',
+  SPARKLING: '#f0e2a0',
+  ORANGE: '#d9893c',
 }
 
 // the ring of five kinds above an open dish: its height, its widest size and how high each button sits
@@ -48,6 +63,12 @@ export default function WinePairingPage() {
   const [loading, setLoading] = useState<'kind' | 'ask' | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [ring, setRing] = useState<Ring | null>(null)
+  // the bottle that was clicked, by its rank
+  const [pickedWine, setPickedWine] = useState<number | null>(null)
+  // what the guide found for bottles without a region, kept so a second click costs nothing
+  const [found, setFound] = useState<Record<number, GuideResponse>>({})
+  const [finding, setFinding] = useState<number | null>(null)
+  const [findError, setFindError] = useState<string | null>(null)
   const pageRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -95,13 +116,21 @@ export default function WinePairingPage() {
     setOpenDish(id)
   }
 
+  // new wines on the page, so no bottle is picked and nothing is found yet
+  function showWines(wines: PairingWines) {
+    setResult(wines)
+    setPickedWine(null)
+    setFound({})
+    setFindError(null)
+  }
+
   async function pickKind(kindId: number) {
     setPickedKind(kindId)
     setOpenDish(null)
     setLoading('kind')
     setError(null)
     try {
-      setResult(await fetchPairing(kindId))
+      showWines(await fetchPairing(kindId))
     } catch {
       setError('Could not load the wines. Try again.')
     } finally {
@@ -119,13 +148,37 @@ export default function WinePairingPage() {
     setLoading('ask')
     setError(null)
     try {
-      setResult(await askPairing(dish))
+      showWines(await askPairing(dish))
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'Something went wrong. Try again.')
     } finally {
       setLoading(null)
     }
   }
+
+  // a bottle with a region shows its label at once, a bottle without one asks the guide for good bottles
+  async function pickWine(wine: PairingWine) {
+    setPickedWine(wine.rank)
+    setFindError(null)
+    if (wine.region || found[wine.rank] || !result) {
+      return
+    }
+    setFinding(wine.rank)
+    try {
+      const answer = await askGuide(
+        `Three good bottles of ${wine.style} to drink with ${result.kind}. Real producers I can buy.`,
+        [],
+      )
+      setFound((previous) => ({ ...previous, [wine.rank]: answer }))
+    } catch (failure) {
+      setFindError(failure instanceof Error ? failure.message : 'Something went wrong. Try again.')
+    } finally {
+      setFinding(null)
+    }
+  }
+
+  const picked = result?.wines.find((wine) => wine.rank === pickedWine) ?? null
+  const pickedFound = picked ? found[picked.rank] : undefined
 
   return (
     <div className="wine wine-pairing" ref={pageRef}>
@@ -190,49 +243,105 @@ export default function WinePairingPage() {
         ))}
       </div>
 
+      {/* your own dish, the ai finds three bottles for it */}
+      <form className="pairing-own" onSubmit={ask}>
+        <input
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          maxLength={60}
+          placeholder="Or type your own dish, like lamb tagine"
+          aria-label="Your own dish"
+        />
+        <button type="submit" disabled={loading !== null || text.trim() === ''}>
+          Find wine
+        </button>
+      </form>
+      {loading === 'ask' && <p className="pairing-wait">The sommelier is thinking. A new dish can take about 15 seconds.</p>}
       {error && <p className="pairing-error">{error}</p>}
 
       {result && loading === null && (
         <section className="pairing-result">
           <h2 className="pairing-result-title">{result.dish ? `${result.dish} · ${result.kind}` : result.kind}</h2>
+
           {result.wines.length === 0 ? (
             <p className="pairing-empty">That does not look like a dish. Try something like lamb tagine.</p>
           ) : (
-            <div className="pairing-wines">
-              {result.wines.map((wine) => (
-                <article key={wine.rank} className="pairing-wine">
-                  {wine.source === 'AI' && (
-                    <span className="wine-ai-tag" title="Found by the AI sommelier">
-                      AI
+            <>
+              {/* the three suggested wines as bottles, best match first */}
+              <div className="wine-rack pairing-rack" role="group" aria-label="Suggested wines">
+                {result.wines.map((wine) => (
+                  <button
+                    key={wine.rank}
+                    className={`wine-bottle${pickedWine === wine.rank ? ' picked' : ''}`}
+                    style={{ '--tint': TINTS[wine.colour] } as CSSProperties}
+                    onClick={() => pickWine(wine)}
+                  >
+                    <span className="pairing-match">{MATCH_LABELS[wine.rank]}</span>
+                    <span className="wine-bottle-shape" aria-hidden="true">
+                        <span className="pairing-etiquette" />
                     </span>
+                    <span className="pairing-bottle-shadow" aria-hidden="true" />
+                    <span className="wine-bottle-label pairing-bottle-label">
+                      {wine.style}
+                      {wine.source === 'AI' && <span className="pairing-ai">AI</span>}
+                    </span>
+                  </button>
+                ))}
+              </div>
+                 {/* short tips for the wine words in the styles, like off dry or oaked */}
+              <div className="pairing-tips">
+                {explainWineWords(result.wines.map((wine) => wine.style)).map((tip) => (
+                  <p key={tip}>
+                    <em>{tip}</em>
+                  </p>
+                ))}
+              </div>
+              {pickedWine === null && <p className="pairing-hint">Click a bottle to see good ones to buy.</p>}
+
+              {/* the chat knows the dish and the bottles, so you can ask about them */}
+              <WineGuide
+                key={`${result.dish}-${result.kind}`}
+                heading="Ask the sommelier"
+                intro="Ask about these wines, a cheaper option or something completely different."
+                suggestions={['Cheaper options', 'Something red instead', 'One wine for the whole dinner']}
+                placeholder="Is there a cheaper option?"
+                context={`We are eating ${result.kind}${result.dish ? ` (${result.dish})` : ''}. The suggested wines are ${result.wines
+                  .map((wine) => wine.style)
+                  .join(', ')}.`}
+              />
+
+              {/* the cards for the clicked bottle */}
+              {picked && (
+                <section className="pairing-cards">
+                  <span className="pairing-match">{MATCH_LABELS[picked.rank]}</span>
+                  <h3 className="pairing-style">{picked.style}</h3>
+                  <p className="pairing-why">{picked.why}</p>
+
+                  {picked.region && (
+                    <div className="wine-labels">
+                      <GemLabel gem={picked.region} currency={result.currency} />
+                    </div>
                   )}
-                  <span className="pairing-match">{MATCH_LABELS[wine.rank]}</span>
-                  <h3 className="pairing-style">{wine.style}</h3>
-                  <p className="pairing-why">{wine.why}</p>
-                  {wine.region && <GemLabel gem={wine.region} currency={result.currency} />}
-                </article>
-              ))}
-            </div>
+                  {!picked.region && finding === picked.rank && (
+                    <p className="pairing-wait">Finding good bottles. This can take about 15 seconds.</p>
+                  )}
+                  {!picked.region && pickedFound && (
+                    <>
+                      <p className="pairing-reply">{pickedFound.reply}</p>
+                      <div className="wine-labels">
+                        {pickedFound.gems.map((gem) => (
+                          <GemLabel key={gem.id} gem={gem} currency={pickedFound.currency} />
+                        ))}
+                      </div>
+                    </>
+                  )}
+                  {findError && <p className="pairing-error">{findError}</p>}
+                </section>
+              )}
+            </>
           )}
         </section>
       )}
-
-      <form className="pairing-ask" onSubmit={ask}>
-        <h2>Have a specific dish in mind?</h2>
-        <div className="pairing-ask-row">
-          <input
-            value={text}
-            onChange={(event) => setText(event.target.value)}
-            maxLength={60}
-            placeholder="Lamb tagine, sushi, Swedish meatballs..."
-            aria-label="Your dish"
-          />
-          <button type="submit" disabled={loading !== null || text.trim() === ''}>
-            Find wine
-          </button>
-        </div>
-        {loading === 'ask' && <p className="pairing-wait">The sommelier is thinking. A new dish can take about 15 seconds.</p>}
-      </form>
     </div>
   )
 }

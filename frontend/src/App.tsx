@@ -142,6 +142,7 @@ function App() {
         />
 
         <Route path="/wine" element={<WineHubPage />} />
+        <Route path="/wine/gems" element={<WineGemsPage />} />
         <Route path="/wine/pairing" element={<WinePairingPage />} />
 
         <Route

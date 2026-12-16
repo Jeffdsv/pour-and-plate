@@ -19,8 +19,27 @@ interface Turn extends GuideTurn {
   currency?: Currency
 }
 
+// texts and context the page can change, the gems page uses the defaults
+interface WineGuideProps {
+  heading?: string
+  intro?: string
+  suggestions?: string[]
+  placeholder?: string
+  // sent along with every question but never shown, like which dish we are eating
+  context?: string
+}
+
+// the most the backend accepts in one question
+const MAX_MESSAGE = 500
+
 // the ai guide box: chips to start, a short chat, and the labels the guide suggests
-export default function WineGuide() {
+export default function WineGuide({
+  heading = 'Ask the guide',
+  intro = 'Tell it what you like, what you are eating or what you can spend. It knows the hidden gems.',
+  suggestions = SUGGESTIONS,
+  placeholder = 'A fresh white for a summer evening',
+  context,
+}: WineGuideProps) {
   const [turns, setTurns] = useState<Turn[]>([])
   const [text, setText] = useState('')
   const [sending, setSending] = useState(false)
@@ -42,7 +61,8 @@ export default function WineGuide() {
     setSending(true)
     setError(null)
     try {
-      const answer = await askGuide(trimmed, history)
+      const message = context ? `${trimmed}\n\n${context}`.slice(0, MAX_MESSAGE) : trimmed
+      const answer = await askGuide(message, history)
       setTurns((previous) => [
         ...previous,
         { role: 'guide', text: answer.reply, gems: answer.gems, currency: answer.currency },
@@ -70,14 +90,14 @@ export default function WineGuide() {
     <section className="wine-guide">
       <div className="wine-guide-head">
         <h2>
-          <em>Ask the guide</em>
+          <em>{heading}</em>
         </h2>
-        <p>Tell it what you like, what you are eating or what you can spend. It knows the hidden gems.</p>
+        <p>{intro}</p>
       </div>
 
       {turns.length === 0 && (
         <div className="wine-chips">
-          {SUGGESTIONS.map((suggestion) => (
+          {suggestions.map((suggestion) => (
             <button key={suggestion} type="button" className="wine-chip" onClick={() => send(suggestion)}>
               {suggestion}
             </button>
@@ -109,7 +129,7 @@ export default function WineGuide() {
         <input
           type="text"
           maxLength={500}
-          placeholder="A fresh white for a summer evening"
+          placeholder={placeholder}
           value={text}
           onChange={(event) => setText(event.target.value)}
           aria-label="Ask the wine guide"

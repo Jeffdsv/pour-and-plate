@@ -186,10 +186,65 @@
   color: #ffb4b4;
 }
 
-/* the wine cards under the dishes */
+/* the small field for your own dish, right under the dishes */
+.pairing-own {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto 12px;
+}
+
+.pairing-own input {
+  flex: 1;
+  padding: 12px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-size: 1rem;
+}
+
+.pairing-own input::placeholder {
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.pairing-own input:focus {
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
+}
+
+.pairing-own button {
+  padding: 12px 20px;
+  border: none;
+  border-radius: 999px;
+  background: var(--gold);
+  color: #3a0c18;
+  font-weight: 700;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.pairing-own button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.pairing-wait {
+  margin: 8px 0 0;
+  text-align: center;
+  color: var(--gold);
+}
+
+.pairing-error {
+  text-align: center;
+  color: #ffb4b4;
+}
+
+/* the suggested wines under the dishes */
 .pairing-result {
   width: 100%;
-  margin: 0 auto 40px;
+  margin: 32px auto 40px;
 }
 
 .pairing-result-title {
@@ -199,109 +254,110 @@
   color: #fff;
 }
 
-.pairing-empty {
+.pairing-empty,
+.pairing-hint {
   text-align: center;
   color: rgba(255, 255, 255, 0.75);
 }
 
-.pairing-wines {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 20px;
-  align-items: start;
+/* the three bottles stand free on the page, lined up at the top so they stand on one line */
+.pairing-rack {
+  max-width: 720px;
+  margin: 0 auto;
+  align-items: flex-start;
+  padding: 24px 0 0;
+  border: none;
+  background: none;
+  backdrop-filter: none;
 }
 
-.pairing-wine {
-  position: relative;
-  padding: 22px;
-  border-radius: 20px;
-  border: 1px solid rgba(231, 196, 108, 0.25);
-  background: rgba(26, 6, 14, 0.6);
-  backdrop-filter: blur(8px);
+/* a cream wine label on the body of the bottle, above the glass */
+.pairing-etiquette {
+  position: absolute;
+  z-index: 1;
+  left: 5px;
+  right: 5px;
+  bottom: 20px;
+  height: 40px;
+  border-radius: 3px;
+  background:
+    linear-gradient(var(--claret) 0 6px, transparent 6px),
+    radial-gradient(circle at 50% 60%, var(--gold) 0 4px, transparent 5px),
+    linear-gradient(transparent 31px, rgba(74, 16, 36, 0.5) 31px 32px, transparent 32px),
+    #f6efe2;
+  box-shadow:
+    inset 0 0 0 1px rgba(231, 196, 108, 0.8),
+    0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+/* the same soft shadow under the bottle as under the dishes */
+.pairing-bottle-shadow {
+  width: 64px;
+  height: 10px;
+  margin-top: -10px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.35);
+  filter: blur(2px);
 }
 
 .pairing-match {
   color: var(--gold);
   text-transform: uppercase;
   letter-spacing: 0.12em;
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 
-.pairing-style {
-  margin: 6px 0 8px;
-  font-size: 1.35rem;
-  color: #fff;
+.pairing-bottle-label {
+  max-width: 160px;
+  text-align: center;
+  line-height: 1.3;
 }
 
-.pairing-why {
-  margin: 0 0 16px;
-  line-height: 1.5;
-  color: rgba(255, 255, 255, 0.8);
+.pairing-ai {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--claret);
+  color: var(--gold);
+  font-size: 0.65rem;
+  letter-spacing: 0.08em;
 }
 
-/* the big box for your own dish */
-.pairing-ask {
-  width: 100%;
-  max-width: 900px;
-  margin: 0 auto 32px;
-  padding: 28px;
-  box-sizing: border-box;
+/* the little tips under the bottles that explain the wine words */
+.pairing-tips {
+  max-width: 640px;
+  margin: 12px auto 0;
+  text-align: center;
+  font-size: 1.05rem;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.pairing-tips p {
+  margin: 4px 0;
+}
+
+/* the cards for the clicked bottle */
+.pairing-cards {
+  margin-top: 8px;
+  padding: 24px;
   border-radius: 20px;
-  border: 1px solid rgba(231, 196, 108, 0.35);
+  border: 1px solid rgba(231, 196, 108, 0.25);
   background: rgba(26, 6, 14, 0.6);
   backdrop-filter: blur(8px);
 }
 
-.pairing-ask h2 {
-  margin: 0 0 14px;
-  font-size: clamp(1.3rem, 2.4vw, 1.7rem);
+.pairing-style {
+  margin: 6px 0 8px;
+  font-size: 1.5rem;
   color: #fff;
 }
 
-.pairing-ask-row {
-  display: flex;
-  gap: 10px;
-}
-
-.pairing-ask input {
-  flex: 1;
-  padding: 14px 16px;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff;
-  font-size: 1rem;
-}
-
-.pairing-ask input::placeholder {
-  color: rgba(255, 255, 255, 0.5);
-}
-
-.pairing-ask input:focus {
-  outline: 2px solid var(--gold);
-  outline-offset: 1px;
-}
-
-.pairing-ask button {
-  padding: 14px 22px;
-  border: none;
-  border-radius: 12px;
-  background: var(--gold);
-  color: #3a0c18;
-  font-weight: 700;
-  font-size: 1rem;
-  cursor: pointer;
-}
-
-.pairing-ask button:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-.pairing-wait {
-  margin: 12px 0 0;
-  color: var(--gold);
+.pairing-why,
+.pairing-reply {
+  margin: 0 0 16px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.8);
 }
 
 @media (max-width: 768px) {
@@ -313,7 +369,12 @@
     grid-template-columns: repeat(2, 1fr);
   }
 
-  .pairing-ask-row {
+  .pairing-own {
     flex-direction: column;
+  }
+
+  .pairing-bottle-label {
+    max-width: 100px;
+    font-size: 0.85rem;
   }
 }
