@@ -117,3 +117,80 @@ export async function askGuide(message: string, history: GuideTurn[]): Promise<G
   }
   return response.json()
 }
+
+// one kind the user can click, like beef under meat
+export interface PairingKind {
+  id: number
+  name: string
+  hint: string | null
+}
+
+// one dish on the pairing page with its five kinds
+export interface PairingDish {
+  id: number
+  name: string
+  kinds: PairingKind[]
+}
+
+// one wine for a dish, rank 1 is the best match, region is the gem label or null
+export interface PairingWine {
+  rank: number
+  style: string
+  colour: WineColour
+  why: string
+  source: 'CURATED' | 'AI'
+  region: GemRegion | null
+}
+
+// the wines for one kind or one typed dish, dish is null for a typed dish
+export interface PairingWines {
+  kindId: number | null
+  dish: string | null
+  kind: string
+  currency: Currency
+  wines: PairingWine[]
+}
+
+// the text above each wine card, by rank
+export const MATCH_LABELS: Record<number, string> = {
+  1: 'Best match',
+  2: 'Also works',
+  3: 'Could work',
+}
+
+// the eight dishes with their kinds
+export async function fetchDishes(): Promise<PairingDish[]> {
+  const response = await apiFetch('/api/wine/pairing/dishes')
+  if (!response.ok) {
+    throw new Error(`pairing api answered ${response.status}`)
+  }
+  return response.json()
+}
+
+// the three wines for one kind
+export async function fetchPairing(kindId: number): Promise<PairingWines> {
+  const response = await apiFetch(`/api/wine/pairing?kind=${kindId}`)
+  if (!response.ok) {
+    throw new Error(`pairing api answered ${response.status}`)
+  }
+  return response.json()
+}
+
+// asks the ai sommelier about a typed dish, a failed answer becomes a message the page can show
+export async function askPairing(dish: string): Promise<PairingWines> {
+  const response = await apiFetch('/api/wine/pairing/ask', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...csrfHeaders() },
+    body: JSON.stringify({ dish }),
+  })
+  if (response.status === 429) {
+    throw new Error('You have used all of your 40 questions today. Try again tomorrow.')
+  }
+  if (response.status === 503) {
+    throw new Error('The sommelier is resting right now. Try again in a while.')
+  }
+  if (!response.ok) {
+    throw new Error('Something went wrong. Try again.')
+  }
+  return response.json()
+}
