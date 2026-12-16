@@ -4,7 +4,7 @@ spring:
 
   # Connection to the Postgres container from docker-compose.yml
   datasource:
-    url: jdbc:postgresql://localhost:5432/tasting
+    url: jdbc:postgresql://localhost:5433/tasting
     username: pourplate
     password: pourplate   # local dev only, later this comes from env variables / Kubernetes Secrets
 
