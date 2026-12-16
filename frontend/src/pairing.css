@@ -1,0 +1,319 @@
+/* the food and wine page, a deep red room with the dishes in the middle */
+.wine-pairing {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 32px max(28px, calc((100% - 1100px) / 2)) 24px;
+  box-sizing: border-box;
+  overflow-y: auto;
+  background: radial-gradient(ellipse at 50% 0%, #6e1830 0%, #3a0c18 55%, #22060e 100%);
+  color: #fff;
+}
+
+.pairing-hero {
+  text-align: center;
+  margin: 12px 0 36px;
+}
+
+.pairing-hero h1 {
+  margin: 0;
+  font-size: clamp(2.2rem, 4vw, 3.2rem);
+  font-weight: 600;
+  color: #fff;
+}
+
+.pairing-hero em {
+  font-style: italic;
+  color: var(--gold);
+}
+
+.pairing-hero p {
+  margin: 8px 0 0;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+/* four dishes on each row, two on a phone */
+.pairing-dishes {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 28px 16px;
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto 40px;
+}
+
+.pairing-dish {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+
+/* the dish itself is the button, no box around it */
+.pairing-dish-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 8px;
+  border: none;
+  background: none;
+  color: #fff;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.pairing-dish-button:hover,
+.pairing-dish.open .pairing-dish-button {
+  transform: translateY(-4px);
+}
+
+.pairing-art {
+  width: 100%;
+  max-width: 150px;
+  height: auto;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35));
+}
+
+.pairing-dish-name {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 1.15rem;
+}
+
+.pairing-dish.open .pairing-dish-name {
+  color: var(--gold);
+}
+
+/* the ring of five kinds above the open dish, only the buttons take clicks */
+.pairing-kinds {
+  position: absolute;
+  bottom: calc(100% - 28px);
+  z-index: 5;
+  pointer-events: none;
+}
+
+.pairing-kinds-lines {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+
+.pairing-kinds-lines line {
+  stroke: var(--gold);
+  stroke-width: 1.2;
+  opacity: 0.7;
+  animation: pairing-fade 0.3s ease-out both;
+}
+
+/* one round kind, placed by its middle */
+.pairing-kind {
+  position: absolute;
+  width: 64px;
+  margin: -32px 0 0 -32px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+  animation: pairing-pop 0.28s ease-out both;
+}
+
+.pairing-kind-circle {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 2px solid var(--gold);
+  background: radial-gradient(
+    circle at 35% 30%,
+    color-mix(in srgb, var(--base) 65%, white),
+    var(--base) 60%,
+    color-mix(in srgb, var(--base) 70%, black)
+  );
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
+  transition: transform 0.15s ease;
+}
+
+.pairing-kind:hover .pairing-kind-circle {
+  transform: scale(1.08);
+}
+
+.pairing-kind.picked .pairing-kind-circle {
+  box-shadow:
+    0 0 0 3px #fff,
+    0 6px 14px rgba(0, 0, 0, 0.45);
+}
+
+.pairing-kind-art {
+  width: 42px;
+  height: 42px;
+}
+
+.pairing-kind-name {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(26, 6, 14, 0.85);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@keyframes pairing-pop {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pairing-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.pairing-error {
+  text-align: center;
+  color: #ffb4b4;
+}
+
+/* the wine cards under the dishes */
+.pairing-result {
+  width: 100%;
+  margin: 0 auto 40px;
+}
+
+.pairing-result-title {
+  margin: 0 0 20px;
+  text-align: center;
+  font-size: clamp(1.4rem, 2.5vw, 1.9rem);
+  color: #fff;
+}
+
+.pairing-empty {
+  text-align: center;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.pairing-wines {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
+.pairing-wine {
+  position: relative;
+  padding: 22px;
+  border-radius: 20px;
+  border: 1px solid rgba(231, 196, 108, 0.25);
+  background: rgba(26, 6, 14, 0.6);
+  backdrop-filter: blur(8px);
+}
+
+.pairing-match {
+  color: var(--gold);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.pairing-style {
+  margin: 6px 0 8px;
+  font-size: 1.35rem;
+  color: #fff;
+}
+
+.pairing-why {
+  margin: 0 0 16px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+/* the big box for your own dish */
+.pairing-ask {
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto 32px;
+  padding: 28px;
+  box-sizing: border-box;
+  border-radius: 20px;
+  border: 1px solid rgba(231, 196, 108, 0.35);
+  background: rgba(26, 6, 14, 0.6);
+  backdrop-filter: blur(8px);
+}
+
+.pairing-ask h2 {
+  margin: 0 0 14px;
+  font-size: clamp(1.3rem, 2.4vw, 1.7rem);
+  color: #fff;
+}
+
+.pairing-ask-row {
+  display: flex;
+  gap: 10px;
+}
+
+.pairing-ask input {
+  flex: 1;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-size: 1rem;
+}
+
+.pairing-ask input::placeholder {
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.pairing-ask input:focus {
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
+}
+
+.pairing-ask button {
+  padding: 14px 22px;
+  border: none;
+  border-radius: 12px;
+  background: var(--gold);
+  color: #3a0c18;
+  font-weight: 700;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.pairing-ask button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.pairing-wait {
+  margin: 12px 0 0;
+  color: var(--gold);
+}
+
+@media (max-width: 768px) {
+  .wine-pairing {
+    padding: 16px;
+  }
+
+  .pairing-dishes {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .pairing-ask-row {
+    flex-direction: column;
+  }
+}
