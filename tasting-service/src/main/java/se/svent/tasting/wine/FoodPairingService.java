@@ -2,29 +2,40 @@ package se.svent.tasting.wine;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import se.svent.tasting.currency.CurrencyCode;
 import se.svent.tasting.wine.GemsResponse.GemRegion;
+import se.svent.tasting.wine.GuideLabelCleaner.CleanLabel;
+import se.svent.tasting.wine.PairingAnswer.PairingSuggestion;
 import se.svent.tasting.wine.PairingDish.Kind;
 import se.svent.tasting.wine.PairingWines.PairingWine;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 
 // the dishes and wines for the food and wine page
 @Service
 public class FoodPairingService {
 
+    private static final int MAX_WINES = 3;
+
     private final JdbcTemplate jdbc;
     private final WineGemService gems;
+    private final GuideLabelCleaner cleaner;
+    private final WineGuideStore store;
 
-    public FoodPairingService(JdbcTemplate jdbc, WineGemService gems) {
+    public FoodPairingService(JdbcTemplate jdbc, WineGemService gems, GuideLabelCleaner cleaner, WineGuideStore store) {
         this.jdbc = jdbc;
         this.gems = gems;
+        this.cleaner = cleaner;
+        this.store = store;
     }
 
     // all dishes with their kinds, in the order they are shown on the page
@@ -52,11 +63,12 @@ public class FoodPairingService {
     }
 
     // the wines for one kind, with the gem label when the region is in our list
+    // a typed dish has no dish above it, so the dish is empty then
     public PairingWines wines(long kindId, CurrencyCode currency) {
         List<String[]> kind = jdbc.query("""
                 SELECT d.name AS dish_name, k.name AS kind_name
                 FROM food_kind k
-                JOIN food_dish d ON d.id = k.dish_id
+                LEFT JOIN food_dish d ON d.id = k.dish_id
                 WHERE k.id = ?
                 """, (rs, row) -> new String[]{rs.getString("dish_name"), rs.getString("kind_name")}, kindId);
         if (kind.isEmpty()) {
@@ -88,5 +100,87 @@ public class FoodPairingService {
                 .toList();
 
         return new PairingWines(kindId, kind.get(0)[0], kind.get(0)[1], currency, wines);
+    }
+
+    // a typed dish someone already asked about, whatever the capitals
+    public Optional<PairingWines> asked(String dish, CurrencyCode currency) {
+        List<Long> ids = jdbc.queryForList(
+                "SELECT id FROM food_kind WHERE dish_id IS NULL AND lower(name) = lower(?)", Long.class, dish);
+        return ids.isEmpty() ? Optional.empty() : Optional.of(wines(ids.get(0), currency));
+    }
+
+    // checks the ai answer, saves the dish with its wines and gives back the same answer as a curated kind
+    @Transactional
+    public PairingWines saveAsked(String dish, PairingAnswer answer, CurrencyCode currency) {
+        record CleanWine(String style, String colour, String why, String region) {
+        }
+        List<CleanWine> clean = new ArrayList<>();
+        List<PairingSuggestion> suggestions = answer.wines() == null ? List.of() : answer.wines();
+
+        for (PairingSuggestion suggestion : suggestions) {
+            if (suggestion == null) {
+                continue;
+            }
+            String style = cut(suggestion.style(), 120);
+            String colour = colour(suggestion.colour());
+            String why = cut(suggestion.why(), 300);
+
+            // a wine without a style, a colour or a reason cant be shown
+            if (style.isEmpty() || colour == null || why.isEmpty()) {
+                continue;
+            }
+
+            // the region goes through the same checks as the guide, new ones are saved with the AI source
+            List<CleanLabel> label = cleaner.clean(Collections.singletonList(suggestion.region()));
+            List<String> saved = store.save(label);
+            clean.add(new CleanWine(style, colour, why, saved.isEmpty() ? null : saved.get(0)));
+
+            if (clean.size() == MAX_WINES) {
+                break;
+            }
+        }
+
+        // nothing usable, for example when the message was not about food, so nothing is saved
+        if (clean.isEmpty()) {
+            return new PairingWines(null, null, dish, currency, List.of());
+        }
+
+        // if someone saved the same dish a moment ago, their row is kept
+        jdbc.update("INSERT INTO food_kind (name, position) VALUES (?, 0) ON CONFLICT DO NOTHING", dish);
+        Long kindId = jdbc.queryForObject(
+                "SELECT id FROM food_kind WHERE dish_id IS NULL AND lower(name) = lower(?)", Long.class, dish);
+
+        for (int i = 0; i < clean.size(); i++) {
+            CleanWine wine = clean.get(i);
+            jdbc.update("""
+                    INSERT INTO food_pairing (kind_id, rank, style, colour, why, region_id, source)
+                    VALUES (?, ?, ?, ?, ?, (SELECT id FROM wine_region WHERE name = ?), 'AI')
+                    ON CONFLICT (kind_id, rank) DO NOTHING
+                    """, kindId, i + 1, wine.style(), wine.colour(), wine.why(), wine.region());
+        }
+        return wines(kindId, currency);
+    }
+
+    // Red or rosé become RED or ROSE, anything else is not a colour we show
+    private String colour(String colour) {
+        if (colour == null) {
+            return null;
+        }
+        String upper = colour.strip().toUpperCase(Locale.ROOT).replace("É", "E");
+        for (WineColour known : WineColour.values()) {
+            if (known.name().equals(upper)) {
+                return upper;
+            }
+        }
+        return null;
+    }
+
+    // trims the text and cuts it so it fits the column
+    private String cut(String text, int max) {
+        if (text == null) {
+            return "";
+        }
+        String trimmed = text.strip();
+        return trimmed.length() <= max ? trimmed : trimmed.substring(0, max).strip();
     }
 }

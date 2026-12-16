@@ -114,7 +114,7 @@ public class WineGuideService {
     }
 
     // our regions as short lines like Spain: Sierra de Gredos (Garnacha)
-    private String knownRegions() {
+     String knownRegions() {
         List<String> lines = jdbc.queryForList("""
                 SELECT country || ': ' || name || ' (' || grapes || ')'
                 FROM wine_region
