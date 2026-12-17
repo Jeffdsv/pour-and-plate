@@ -46,7 +46,8 @@ public class FoodPairingController {
 
     // what the frontend sends for a clicked bottle: which kind, which of its three wines, the two choices
     // and search, which is only true when the user pressed the button that uses one of the daily questions
-    public record BottlesRequest(@NotNull Long kind, @Min(1) @Max(3) int rank,
+    // preference says which three wines the rank belongs to, our suggestion when it is left out
+    public record BottlesRequest(@NotNull Long kind, WinePreference preference, @Min(1) @Max(3) int rank,
                                  @NotNull BottleMode mode, @NotNull BottleMarket market, boolean search) {
     }
 
@@ -144,7 +145,8 @@ public class FoodPairingController {
     @PostMapping("/bottles")
     public PairingBottles bottles(@Valid @RequestBody BottlesRequest body, Authentication authentication) {
         AppUser me = me(authentication);
-        PairingBottleService.Wine wine = bottles.wine(body.kind(), body.rank());
+        WinePreference preference = body.preference() == null ? WinePreference.SUGGESTED : body.preference();
+        PairingBottleService.Wine wine = bottles.wine(body.kind(), preference, body.rank());
 
         Optional<PairingBottles> saved = bottles.saved(wine.pairingId(), body.mode(), body.market(), me.getCurrency());
         if (saved.isPresent()) {

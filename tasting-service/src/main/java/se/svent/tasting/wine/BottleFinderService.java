@@ -83,7 +83,7 @@ public class BottleFinderService {
     // hint is the producers we already have for this wine, empty when we have none
     public FoundBottles find(String style, String dish, BottleMode mode, BottleMarket market, String hint) {
         Message research = research(style, dish, mode, market, hint);
-        Set<String> sources = sources(research);
+        Set<String> sources = SourceLinks.cited(research);
 
         // without a single source there is nothing we can trust, so the second call is skipped
         if (sources.isEmpty()) {
@@ -112,17 +112,6 @@ public class BottleFinderService {
                 .addUserMessage("Three good bottles of " + style + " to drink with " + dish + ".")
                 .build();
         return claude.messages().create(params);
-    }
-
-    // every link the answer cites, in the order they appear
-    private Set<String> sources(Message message) {
-        Set<String> urls = new LinkedHashSet<>();
-        message.content().stream()
-                .flatMap(block -> block.text().stream())
-                .flatMap(text -> text.citations().stream().flatMap(List::stream))
-                .flatMap(citation -> citation.webSearchResultLocation().stream())
-                .forEach(location -> urls.add(location.url()));
-        return urls;
     }
 
     // step 2, the same answer turned into the bottle form, no web search here

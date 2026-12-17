@@ -10,14 +10,11 @@ import se.svent.tasting.wine.BottleFinderService.FoundBottles;
 import se.svent.tasting.wine.PairingBottles.Bottle;
 
 import java.math.BigDecimal;
-import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 // reads and saves the real bottles for a suggested wine
 @Service
@@ -39,15 +36,15 @@ public class PairingBottleService {
         this.rates = rates;
     }
 
-    // the suggested wine with this rank for this kind
-    public Wine wine(long kindId, int rank) {
+    // the wine with this rank for this kind and preference
+    public Wine wine(long kindId, WinePreference preference, int rank) {
         List<Wine> found = jdbc.query("""
                 SELECT p.id, p.style, k.name AS kind_name, d.name AS dish_name,
                        (SELECT string_agg(w.name, ', ') FROM wine_producer w WHERE w.region_id = p.region_id) AS hint
                 FROM food_pairing p
                 JOIN food_kind k ON k.id = p.kind_id
                 LEFT JOIN food_dish d ON d.id = k.dish_id
-                WHERE p.kind_id = ? AND p.rank = ?
+                WHERE p.kind_id = ? AND p.preference = ? AND p.rank = ?
                 """, (rs, row) -> {
             // a curated kind reads like Oysters (Seafood), a typed dish is just its name
             String dish = rs.getString("dish_name") == null
@@ -55,7 +52,7 @@ public class PairingBottleService {
                     : rs.getString("kind_name") + " (" + rs.getString("dish_name") + ")";
             return new Wine(rs.getLong("id"), rs.getString("style"), dish,
                     Objects.requireNonNullElse(rs.getString("hint"), ""));
-        }, kindId, rank);
+        }, kindId, preference.name(), rank);
         if (found.isEmpty()) {
             throw new IllegalArgumentException("unknown wine");
         }
@@ -78,7 +75,7 @@ public class PairingBottleService {
                 rates.fromEur(rs.getBigDecimal("price_eur"), currency),
                 rs.getString("why"),
                 rs.getString("source_url"),
-                site(rs.getString("source_url")),
+                SourceLinks.site(rs.getString("source_url")),
                 rs.getString("source")), pairingId, mode.name(), market.name());
         return bottles.isEmpty() ? Optional.empty() : Optional.of(new PairingBottles(mode, market, currency, true, bottles));
     }
@@ -86,8 +83,6 @@ public class PairingBottleService {
     // checks what the ai found and saves the bottles that pass, then reads them back
     @Transactional
     public PairingBottles save(Wine wine, BottleMode mode, BottleMarket market, FoundBottles found, CurrencyCode currency) {
-        // the links the search really cited, a bottle must point to one of them
-        Set<String> sources = found.sources().stream().map(this::withoutSlash).collect(Collectors.toSet());
         List<BottleSuggestion> suggestions = found.answer().bottles() == null ? List.of() : found.answer().bottles();
 
         List<BottleSuggestion> clean = new ArrayList<>();
@@ -101,7 +96,7 @@ public class PairingBottleService {
             String url = cut(bottle.sourceUrl(), 500);
 
             // a bottle without a name, a reason or a link we can trust is left out
-            boolean trusted = url.startsWith("https://") && sources.contains(withoutSlash(url));
+            boolean trusted = SourceLinks.trusted(url, found.sources());
             boolean duplicate = clean.stream().anyMatch(c ->
                     c.producer().equalsIgnoreCase(producer) && c.wine().equalsIgnoreCase(name));
             if (producer.isEmpty() || name.isEmpty() || why.isEmpty() || !trusted || duplicate) {
@@ -148,21 +143,6 @@ public class PairingBottleService {
         }
         BigDecimal eur = rates.toEur(BigDecimal.valueOf(price), code);
         return eur.compareTo(MAX_PRICE) > 0 || eur.signum() <= 0 ? null : eur;
-    }
-
-    // the short name of the site, like decanter.com
-    private String site(String url) {
-        try {
-            String host = URI.create(url).getHost();
-            return host == null ? url : host.replaceFirst("^www\\.", "");
-        } catch (IllegalArgumentException e) {
-            return url;
-        }
-    }
-
-    // the same link with or without a slash at the end counts as the same
-    private String withoutSlash(String url) {
-        return url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
     }
 
     // trims the text and cuts it so it fits the column
