@@ -10,7 +10,7 @@ public record PairingAnswer(
         @JsonPropertyDescription("Exactly three wines for the dish, best match first, empty if the message is not about food")
         List<PairingSuggestion> wines) {
 
-    // one wine for the dish and the region to buy it from
+    // one wine for the dish, the region to buy it from and the article that recommends it
     public record PairingSuggestion(
             @JsonPropertyDescription("The wine style or grape, a few words, like Dry Riesling or Barolo")
             String style,
@@ -18,10 +18,13 @@ public record PairingAnswer(
             @JsonPropertyDescription("Exactly one of RED, WHITE, ROSE, SPARKLING, ORANGE")
             String colour,
 
-            @JsonPropertyDescription("Why it works with this dish, one short sentence a beginner understands")
+            @JsonPropertyDescription("Why it works with this dish, one short sentence a beginner understands, in your own words")
             String why,
 
             @JsonPropertyDescription("The wine region to buy this wine from")
-            GuideLabel region) {
+            GuideLabel region,
+
+            @JsonPropertyDescription("The link of the article or review this pairing came from, exactly as in the source list")
+            String sourceUrl) {
     }
 }

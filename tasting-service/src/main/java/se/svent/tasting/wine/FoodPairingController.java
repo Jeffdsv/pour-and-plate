@@ -24,6 +24,7 @@ import se.svent.tasting.currency.CurrencyCode;
 import se.svent.tasting.user.AppUser;
 import se.svent.tasting.user.AppUserRepository;
 import se.svent.tasting.wine.BottleFinderService.FoundBottles;
+import se.svent.tasting.wine.PairingGuideService.FoundPairing;
 
 import java.util.List;
 import java.util.Optional;
@@ -36,6 +37,11 @@ public class FoodPairingController {
 
     // what the frontend sends when the user types a dish, it fits the name column in food_kind
     public record AskRequest(@NotBlank @Size(max = 60) String dish) {
+    }
+
+    // what the frontend sends when the user wants three whites or three reds instead of our suggestion
+    // search is only true when the user pressed the button that uses one of the daily questions
+    public record ColourRequest(@NotNull Long kind, @NotNull WinePreference preference, boolean search) {
     }
 
     // what the frontend sends for a clicked bottle: which kind, which of its three wines, the two choices
@@ -97,13 +103,40 @@ public class FoodPairingController {
         }
 
         useOneQuestion(me);
-        PairingAnswer answer;
+        FoundPairing found;
         try {
-            answer = sommelier.ask(dish);
+            found = sommelier.ask(dish, WinePreference.SUGGESTED);
         } catch (AnthropicException e) {
             throw aiDown(e);
         }
-        return pairings.saveAsked(dish, answer, currency);
+        return pairings.saveAsked(dish, found, currency);
+    }
+
+    // POST /api/wine/pairing/colour with a kind and WHITE or RED
+    // saved wines of that colour always come back for free, the ai only searches when search is true
+    @PostMapping("/colour")
+    public PairingWines colour(@Valid @RequestBody ColourRequest body, Authentication authentication) {
+        if (body.preference() == WinePreference.SUGGESTED) {
+            throw new IllegalArgumentException("choose WHITE or RED");
+        }
+        AppUser me = me(authentication);
+        CurrencyCode currency = me.getCurrency();
+
+        PairingWines saved = pairings.wines(body.kind(), body.preference(), currency);
+        if (!saved.wines().isEmpty() || !body.search()) {
+            return saved;
+        }
+
+        useOneQuestion(me);
+        // a curated kind is asked like Turkey (Poultry), a typed dish just by its name
+        String dish = saved.dish() == null ? saved.kind() : saved.kind() + " (" + saved.dish() + ")";
+        FoundPairing found;
+        try {
+            found = sommelier.ask(dish, body.preference());
+        } catch (AnthropicException e) {
+            throw aiDown(e);
+        }
+        return pairings.savePreference(body.kind(), body.preference(), found, currency);
     }
 
     // POST /api/wine/pairing/bottles with the clicked wine and the two choices

@@ -1,7 +1,11 @@
 package se.svent.tasting.wine;
 
+import com.anthropic.models.messages.Message;
+
 import java.net.URI;
 import java.util.Collection;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -22,6 +26,17 @@ final class SourceLinks {
         } catch (IllegalArgumentException e) {
             return url;
         }
+    }
+
+    // every link an answer with web search cites, in the order they appear
+    static Set<String> cited(Message message) {
+        Set<String> urls = new LinkedHashSet<>();
+        message.content().stream()
+                .flatMap(block -> block.text().stream())
+                .flatMap(text -> text.citations().stream().flatMap(List::stream))
+                .flatMap(citation -> citation.webSearchResultLocation().stream())
+                .forEach(location -> urls.add(location.url()));
+        return urls;
     }
 
     // a link is trusted when it is https and one of the links the web search really cited

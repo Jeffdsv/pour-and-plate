@@ -7,6 +7,7 @@ import se.svent.tasting.currency.CurrencyCode;
 import se.svent.tasting.wine.GemsResponse.GemRegion;
 import se.svent.tasting.wine.GuideLabelCleaner.CleanLabel;
 import se.svent.tasting.wine.PairingAnswer.PairingSuggestion;
+import se.svent.tasting.wine.PairingGuideService.FoundPairing;
 import se.svent.tasting.wine.PairingDish.Kind;
 import se.svent.tasting.wine.PairingWines.PairingWine;
 
@@ -111,38 +112,12 @@ public class FoodPairingService {
         return ids.isEmpty() ? Optional.empty() : Optional.of(wines(ids.get(0), WinePreference.SUGGESTED, currency));
     }
 
-    // checks the ai answer, saves the dish with its wines and gives back the same answer as a curated kind
+    // a typed dish: checks the ai answer, saves the dish with its wines and gives back the same answer as a curated kind
     @Transactional
-    public PairingWines saveAsked(String dish, PairingAnswer answer, CurrencyCode currency) {
-        record CleanWine(String style, String colour, String why, String region) {
-        }
-        List<CleanWine> clean = new ArrayList<>();
-        List<PairingSuggestion> suggestions = answer.wines() == null ? List.of() : answer.wines();
+    public PairingWines saveAsked(String dish, FoundPairing found, CurrencyCode currency) {
+        List<CleanWine> clean = clean(found, WinePreference.SUGGESTED);
 
-        for (PairingSuggestion suggestion : suggestions) {
-            if (suggestion == null) {
-                continue;
-            }
-            String style = cut(suggestion.style(), 120);
-            String colour = colour(suggestion.colour());
-            String why = cut(suggestion.why(), 300);
-
-            // a wine without a style, a colour or a reason cant be shown
-            if (style.isEmpty() || colour == null || why.isEmpty()) {
-                continue;
-            }
-
-            // the region goes through the same checks as the guide, new ones are saved with the AI source
-            List<CleanLabel> label = cleaner.clean(Collections.singletonList(suggestion.region()));
-            List<String> saved = store.save(label);
-            clean.add(new CleanWine(style, colour, why, saved.isEmpty() ? null : saved.get(0)));
-
-            if (clean.size() == MAX_WINES) {
-                break;
-            }
-        }
-
-        // nothing usable, for example when the message was not about food, so nothing is saved
+        // nothing we can trust, for example when the message was not about food, so nothing is saved
         if (clean.isEmpty()) {
             return new PairingWines(null, null, dish, WinePreference.SUGGESTED, currency, List.of());
         }
@@ -152,15 +127,66 @@ public class FoodPairingService {
         Long kindId = jdbc.queryForObject(
                 "SELECT id FROM food_kind WHERE dish_id IS NULL AND lower(name) = lower(?)", Long.class, dish);
 
-        for (int i = 0; i < clean.size(); i++) {
-            CleanWine wine = clean.get(i);
-            jdbc.update("""
-                    INSERT INTO food_pairing (kind_id, rank, style, colour, why, region_id, source)
-                    VALUES (?, ?, ?, ?, ?, (SELECT id FROM wine_region WHERE name = ?), 'AI')
-                    ON CONFLICT (kind_id, preference, rank) DO NOTHING
-                    """, kindId, i + 1, wine.style(), wine.colour(), wine.why(), wine.region());
-        }
+        insert(kindId, WinePreference.SUGGESTED, clean);
         return wines(kindId, WinePreference.SUGGESTED, currency);
+    }
+
+    // three whites or three reds for a kind that already exists, only the wines of that colour are kept
+    @Transactional
+    public PairingWines savePreference(long kindId, WinePreference preference, FoundPairing found, CurrencyCode currency) {
+        insert(kindId, preference, clean(found, preference));
+        return wines(kindId, preference, currency);
+    }
+
+    // a wine we can show and trust, region is a name from wine_region or empty
+    private record CleanWine(String style, String colour, String why, String region, String sourceUrl) {
+    }
+
+    // the checks every ai wine goes through before it is saved
+    private List<CleanWine> clean(FoundPairing found, WinePreference preference) {
+        List<CleanWine> clean = new ArrayList<>();
+        List<PairingSuggestion> suggestions = found.answer().wines() == null ? List.of() : found.answer().wines();
+
+        for (PairingSuggestion suggestion : suggestions) {
+            if (suggestion == null) {
+                continue;
+            }
+            String style = cut(suggestion.style(), 120);
+            String colour = colour(suggestion.colour());
+            String why = cut(suggestion.why(), 300);
+            String url = cut(suggestion.sourceUrl(), 500);
+
+            // a wine without a style, a colour, a reason or a link the search really cited is left out
+            if (style.isEmpty() || colour == null || why.isEmpty() || !SourceLinks.trusted(url, found.sources())) {
+                continue;
+            }
+            // whites must be white and reds must be red
+            if (preference != WinePreference.SUGGESTED && !preference.name().equals(colour)) {
+                continue;
+            }
+
+            // the region goes through the same checks as the guide, new ones are saved with the AI source
+            List<CleanLabel> label = cleaner.clean(Collections.singletonList(suggestion.region()));
+            List<String> saved = store.save(label);
+            clean.add(new CleanWine(style, colour, why, saved.isEmpty() ? null : saved.get(0), url));
+
+            if (clean.size() == MAX_WINES) {
+                break;
+            }
+        }
+        return clean;
+    }
+
+    private void insert(long kindId, WinePreference preference, List<CleanWine> wines) {
+        for (int i = 0; i < wines.size(); i++) {
+            CleanWine wine = wines.get(i);
+            jdbc.update("""
+                    INSERT INTO food_pairing (kind_id, preference, rank, style, colour, why, region_id, source, source_url)
+                    VALUES (?, ?, ?, ?, ?, ?, (SELECT id FROM wine_region WHERE name = ?), 'AI', ?)
+                    ON CONFLICT (kind_id, preference, rank) DO NOTHING
+                    """, kindId, preference.name(), i + 1, wine.style(), wine.colour(), wine.why(),
+                    wine.region(), wine.sourceUrl());
+        }
     }
 
     // Red or rosé become RED or ROSE, anything else is not a colour we show

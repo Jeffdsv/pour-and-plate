@@ -15,25 +15,30 @@ import se.svent.tasting.TestcontainersConfiguration;
 import se.svent.tasting.wine.GuideAnswer.GuideLabel;
 import se.svent.tasting.wine.GuideAnswer.GuideProducer;
 import se.svent.tasting.wine.PairingAnswer.PairingSuggestion;
+import se.svent.tasting.wine.PairingGuideService.FoundPairing;
 
 import java.net.http.HttpResponse;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-// tests typed dishes with a fake sommelier, so claude is never called and no credits are used
+// tests typed dishes and whites or reds with a fake sommelier, so claude is never called and no credits are used
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {"app.admin.password=test-password", "app.ai.api-key=test-key"})
 @Import(TestcontainersConfiguration.class)
 class FoodPairingAskApiIntegrationTest {
+
+    private static final String CITED = "https://www.decanter.com/pairing";
 
     @LocalServerPort
     private int port;
@@ -55,51 +60,53 @@ class FoodPairingAskApiIntegrationTest {
 
         // typed dishes have no dish above them, their wines are removed with them
         jdbc.update("DELETE FROM food_kind WHERE dish_id IS NULL");
+        jdbc.update("DELETE FROM food_pairing WHERE preference <> 'SUGGESTED'");
         jdbc.update("DELETE FROM wine_region WHERE country = 'Askland'");
 
         api = new ApiClient(port);
         assertThat(api.login("svent", "test-password").statusCode()).isEqualTo(200);
     }
 
-    // a new dish is asked once and saved, the same dish again comes from the database
+    // a new dish is asked once and saved with its source, the same dish again comes from the database
     @Test
     void newDish_isSavedAndOnlyAskedOnce() throws Exception {
-        when(sommelier.ask(anyString())).thenReturn(new PairingAnswer(List.of(
-                new PairingSuggestion("Best Wine", "red", "Fits the lamb", label("Ask Ridge")),
-                new PairingSuggestion("Blue Wine", "BLUE", "Not a real colour", null),
-                new PairingSuggestion("Plain Wine", "WHITE", "Fresh with the spices", null))));
+        when(sommelier.ask(anyString(), any())).thenReturn(found(
+                new PairingSuggestion("Best Wine", "red", "Fits the lamb", label("Ask Ridge"), CITED),
+                new PairingSuggestion("Blue Wine", "BLUE", "Not a real colour", null, CITED),
+                new PairingSuggestion("Made Up", "WHITE", "Link never cited", null, "https://example.com/x"),
+                new PairingSuggestion("Plain Wine", "WHITE", "Fresh with the spices", null, CITED + "/")));
 
         HttpResponse<String> first = ask("Lamb tagine");
         assertThat(first.statusCode()).isEqualTo(200);
 
-        // the blue wine is left out, the others move up and keep their order
+        // the blue wine and the uncited link are left out, the others move up and keep their order
         List<String> styles = JsonPath.read(first.body(), "$.wines[*].style");
         assertThat(styles).containsExactly("Best Wine", "Plain Wine");
         List<Integer> ranks = JsonPath.read(first.body(), "$.wines[*].rank");
         assertThat(ranks).containsExactly(1, 2);
+
+        // every ai wine shows where it came from
+        String site = JsonPath.read(first.body(), "$.wines[0].site");
+        assertThat(site).isEqualTo("decanter.com");
 
         // the new region is saved with the AI source and shown with its price in kronor
         String region = JsonPath.read(first.body(), "$.wines[0].region.region");
         assertThat(region).isEqualTo("Ask Ridge");
         Integer price = JsonPath.read(first.body(), "$.wines[0].region.producers[0].priceMin");
         assertThat(price).isEqualTo(110);
-        String source = JsonPath.read(first.body(), "$.wines[0].source");
-        assertThat(source).isEqualTo("AI");
 
         // other capitals and extra spaces, still the same dish
         HttpResponse<String> second = ask("  LAMB   tagine ");
-        assertThat(second.statusCode()).isEqualTo(200);
-
         Integer firstId = JsonPath.read(first.body(), "$.kindId");
         Integer secondId = JsonPath.read(second.body(), "$.kindId");
         assertThat(secondId).isEqualTo(firstId);
-        verify(sommelier, times(1)).ask(anyString());
+        verify(sommelier, times(1)).ask(anyString(), any());
     }
 
-    // a message that is not food gives no wines and nothing is saved
+    // without a single cited source nothing is saved
     @Test
-    void notFood_savesNothing() throws Exception {
-        when(sommelier.ask(anyString())).thenReturn(new PairingAnswer(List.of()));
+    void noSources_savesNothing() throws Exception {
+        when(sommelier.ask(anyString(), any())).thenReturn(new FoundPairing(new PairingAnswer(List.of()), Set.of()));
 
         HttpResponse<String> response = ask("What is the weather");
         assertThat(response.statusCode()).isEqualTo(200);
@@ -108,6 +115,33 @@ class FoodPairingAskApiIntegrationTest {
         assertThat(wines).isEmpty();
         Integer saved = jdbc.queryForObject("SELECT count(*) FROM food_kind WHERE dish_id IS NULL", Integer.class);
         assertThat(saved).isZero();
+    }
+
+    // three whites: a free look first, then one search, only white wines are kept
+    @Test
+    void whites_lookIsFree_andOnlyWhitesAreSaved() throws Exception {
+        long kind = jdbc.queryForObject("SELECT min(id) FROM food_kind WHERE dish_id IS NOT NULL", Long.class);
+
+        HttpResponse<String> look = colour(kind, "WHITE", false);
+        List<Object> none = JsonPath.read(look.body(), "$.wines");
+        assertThat(none).isEmpty();
+        verify(sommelier, never()).ask(anyString(), any());
+
+        when(sommelier.ask(anyString(), any())).thenReturn(found(
+                new PairingSuggestion("White One", "WHITE", "Crisp", null, CITED),
+                new PairingSuggestion("Sneaky Red", "RED", "Not white", null, CITED),
+                new PairingSuggestion("White Two", "WHITE", "Round", null, CITED)));
+
+        HttpResponse<String> search = colour(kind, "WHITE", true);
+        List<String> styles = JsonPath.read(search.body(), "$.wines[*].style");
+        assertThat(styles).containsExactly("White One", "White Two");
+        String preference = JsonPath.read(search.body(), "$.preference");
+        assertThat(preference).isEqualTo("WHITE");
+
+        // our own suggestion for the kind is untouched
+        HttpResponse<String> ours = api.get("/api/wine/pairing?kind=" + kind);
+        List<String> source = JsonPath.read(ours.body(), "$.wines[*].source");
+        assertThat(source).containsOnly("CURATED");
     }
 
     // at the daily limit the answer is 429 and the sommelier is never asked
@@ -122,13 +156,13 @@ class FoodPairingAskApiIntegrationTest {
         HttpResponse<String> response = ask("Lamb tagine");
 
         assertThat(response.statusCode()).isEqualTo(429);
-        verify(sommelier, never()).ask(anyString());
+        verify(sommelier, never()).ask(anyString(), any());
     }
 
     // when claude fails the user gets 503 instead of a crash
     @Test
     void claudeFails_returns503() throws Exception {
-        when(sommelier.ask(anyString())).thenThrow(new AnthropicException("claude is down"));
+        when(sommelier.ask(anyString(), any())).thenThrow(new AnthropicException("claude is down"));
 
         HttpResponse<String> response = ask("Lamb tagine");
 
@@ -141,6 +175,16 @@ class FoodPairingAskApiIntegrationTest {
         return api.post("/api/wine/pairing/ask", """
                 { "dish": "%s" }
                 """.formatted(dish));
+    }
+
+    private HttpResponse<String> colour(long kind, String preference, boolean search) throws Exception {
+        return api.post("/api/wine/pairing/colour", """
+                { "kind": %d, "preference": "%s", "search": %b }
+                """.formatted(kind, preference, search));
+    }
+
+    private FoundPairing found(PairingSuggestion... wines) {
+        return new FoundPairing(new PairingAnswer(List.of(wines)), Set.of(CITED));
     }
 
     private GuideLabel label(String region) {
