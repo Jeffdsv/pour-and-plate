@@ -93,6 +93,10 @@ public class BottleFinderService {
                 .flatMap(block -> block.text().stream())
                 .map(TextBlock::text)
                 .collect(Collectors.joining());
+        // sometimes the search ends without any text, then there is nothing to format
+        if (text.isBlank()) {
+            return new FoundBottles(new BottleAnswer(List.of()), sources);
+        }
         return new FoundBottles(format(text, sources), sources);
     }
 

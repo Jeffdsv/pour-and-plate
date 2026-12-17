@@ -117,7 +117,6 @@ export async function askGuide(message: string, history: GuideTurn[]): Promise<G
   }
   return response.json()
 }
-
 // one kind the user can click, like beef under meat
 export interface PairingKind {
   id: number
@@ -133,6 +132,7 @@ export interface PairingDish {
 }
 
 // one wine for a dish, rank 1 is the best match, region is the gem label or null
+// sourceUrl and site show where an ai suggestion came from, both null for our own wines
 export interface PairingWine {
   rank: number
   style: string
@@ -140,13 +140,19 @@ export interface PairingWine {
   why: string
   source: 'CURATED' | 'AI'
   region: GemRegion | null
+  sourceUrl: string | null
+  site: string | null
 }
+
+// our curated mix of colours, or three whites, or three reds
+export type WinePreference = 'SUGGESTED' | 'WHITE' | 'RED'
 
 // the wines for one kind or one typed dish, dish is null for a typed dish
 export interface PairingWines {
   kindId: number | null
   dish: string | null
   kind: string
+  preference: WinePreference
   currency: Currency
   wines: PairingWine[]
 }
@@ -215,6 +221,7 @@ export interface PairingBottle {
   source: 'CURATED' | 'AI'
 }
 
+// searched is false when nothing is saved yet and no search was asked for
 export interface PairingBottles {
   mode: BottleMode
   market: BottleMarket
@@ -223,9 +230,31 @@ export interface PairingBottles {
   bottles: PairingBottle[]
 }
 
-// three real bottles for one of the suggested wines, saved ones come back at once
+// three whites or three reds for a kind, saved ones come back for free
+// search true lets the ai look in wine articles, which uses one of the daily questions
+export async function fetchPreference(kind: number, preference: WinePreference, search: boolean): Promise<PairingWines> {
+  const response = await apiFetch('/api/wine/pairing/colour', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...csrfHeaders() },
+    body: JSON.stringify({ kind, preference, search }),
+  })
+  if (response.status === 429) {
+    throw new Error('You have used all of your 40 questions today. Try again tomorrow.')
+  }
+  if (response.status === 503) {
+    throw new Error('The sommelier is resting right now. Try again in a while.')
+  }
+  if (!response.ok) {
+    throw new Error('Something went wrong. Try again.')
+  }
+  return response.json()
+}
+
+// three real bottles for one of the suggested wines, saved ones come back for free
+// search true lets the ai look in wine reviews, which uses one of the daily questions
 export async function fetchBottles(
   kind: number,
+  preference: WinePreference,
   rank: number,
   mode: BottleMode,
   market: BottleMarket,
@@ -234,7 +263,7 @@ export async function fetchBottles(
   const response = await apiFetch('/api/wine/pairing/bottles', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...csrfHeaders() },
-    body: JSON.stringify({ kind, rank, mode, market, search }),
+    body: JSON.stringify({ kind, preference, rank, mode, market, search }),
   })
   if (response.status === 429) {
     throw new Error('You have used all of your 40 questions today. Try again tomorrow.')

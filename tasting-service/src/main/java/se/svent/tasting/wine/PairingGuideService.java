@@ -85,6 +85,10 @@ public class PairingGuideService {
                 .flatMap(block -> block.text().stream())
                 .map(TextBlock::text)
                 .collect(Collectors.joining());
+        // sometimes the search ends without any text, then there is nothing to format
+        if (text.isBlank()) {
+            return new FoundPairing(new PairingAnswer(List.of()), sources);
+        }
         return new FoundPairing(format(text, known, sources), sources);
     }
 

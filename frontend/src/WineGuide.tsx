@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import GemLabel from './GemLabel'
 import { askGuide, type Currency, type GemRegion, type GuideTurn } from './wine'
+import SommelierLoading from './SommelierLoading'
 
 // ideas for people who do not know what to ask
 const SUGGESTIONS = [
@@ -119,7 +120,11 @@ export default function WineGuide({
               )}
             </div>
           ))}
-          {sending && <p className="wine-thinking">The guide is looking through the cellar…</p>}
+          {sending && (
+            <SommelierLoading
+              lines={['The sommelier is looking through the cellar...', 'Reading the wine reviews...', 'Writing your answer...']}
+            />
+          )}
         </div>
       )}
 

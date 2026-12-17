@@ -1,0 +1,322 @@
+/* the pixel sommelier, used on every wine page while the ai works */
+.sommelier {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin: 16px auto;
+}
+
+.sommelier-scene {
+  width: min(320px, 90%);
+  height: auto;
+  image-rendering: pixelated;
+}
+
+.sommelier-line {
+  margin: 0;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 1.2rem;
+  color: #e7c46c;
+  text-align: center;
+  animation: sommelier-fade 0.4s ease-out both;
+}
+
+/* twelve seconds: walk to the rack, browse the bottles, take one, walk back and show it */
+.sommelier-walker {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sommelier-walk 12s linear infinite;
+}
+
+@keyframes sommelier-walk {
+  0% {
+    transform: translateX(0) scaleX(1);
+  }
+  15% {
+    transform: translateX(150px) scaleX(1);
+  }
+  25% {
+    transform: translateX(150px) scaleX(1);
+  }
+  28% {
+    transform: translateX(164px) scaleX(1);
+  }
+  40% {
+    transform: translateX(164px) scaleX(1);
+  }
+  43% {
+    transform: translateX(156px) scaleX(1);
+  }
+  59% {
+    transform: translateX(156px) scaleX(1);
+  }
+  60% {
+    transform: translateX(156px) scaleX(-1);
+  }
+  75% {
+    transform: translateX(0) scaleX(-1);
+  }
+  76%,
+  100% {
+    transform: translateX(0) scaleX(1);
+  }
+}
+
+/* the legs only step while he walks, the rest of the time he stands still */
+.sommelier-leg-a {
+  animation: sommelier-step-a 12s linear infinite;
+}
+
+.sommelier-leg-b {
+  animation: sommelier-step-b 12s linear infinite;
+}
+
+@keyframes sommelier-step-a {
+  0% {
+    transform: translateY(-3px);
+  }
+  1.25% {
+    transform: translateY(0px);
+  }
+  2.5% {
+    transform: translateY(-3px);
+  }
+  3.75% {
+    transform: translateY(0px);
+  }
+  5% {
+    transform: translateY(-3px);
+  }
+  6.25% {
+    transform: translateY(0px);
+  }
+  7.5% {
+    transform: translateY(-3px);
+  }
+  8.75% {
+    transform: translateY(0px);
+  }
+  10% {
+    transform: translateY(-3px);
+  }
+  11.25% {
+    transform: translateY(0px);
+  }
+  12.5% {
+    transform: translateY(-3px);
+  }
+  13.75% {
+    transform: translateY(0px);
+  }
+  15% {
+    transform: translateY(0px);
+  }
+  60% {
+    transform: translateY(-3px);
+  }
+  61.25% {
+    transform: translateY(0px);
+  }
+  62.5% {
+    transform: translateY(-3px);
+  }
+  63.75% {
+    transform: translateY(0px);
+  }
+  65% {
+    transform: translateY(-3px);
+  }
+  66.25% {
+    transform: translateY(0px);
+  }
+  67.5% {
+    transform: translateY(-3px);
+  }
+  68.75% {
+    transform: translateY(0px);
+  }
+  70% {
+    transform: translateY(-3px);
+  }
+  71.25% {
+    transform: translateY(0px);
+  }
+  72.5% {
+    transform: translateY(-3px);
+  }
+  73.75% {
+    transform: translateY(0px);
+  }
+  75% {
+    transform: translateY(0px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes sommelier-step-b {
+  0% {
+    transform: translateY(0px);
+  }
+  1.25% {
+    transform: translateY(-3px);
+  }
+  2.5% {
+    transform: translateY(0px);
+  }
+  3.75% {
+    transform: translateY(-3px);
+  }
+  5% {
+    transform: translateY(0px);
+  }
+  6.25% {
+    transform: translateY(-3px);
+  }
+  7.5% {
+    transform: translateY(0px);
+  }
+  8.75% {
+    transform: translateY(-3px);
+  }
+  10% {
+    transform: translateY(0px);
+  }
+  11.25% {
+    transform: translateY(-3px);
+  }
+  12.5% {
+    transform: translateY(0px);
+  }
+  13.75% {
+    transform: translateY(-3px);
+  }
+  15% {
+    transform: translateY(0px);
+  }
+  60% {
+    transform: translateY(0px);
+  }
+  61.25% {
+    transform: translateY(-3px);
+  }
+  62.5% {
+    transform: translateY(0px);
+  }
+  63.75% {
+    transform: translateY(-3px);
+  }
+  65% {
+    transform: translateY(0px);
+  }
+  66.25% {
+    transform: translateY(-3px);
+  }
+  67.5% {
+    transform: translateY(0px);
+  }
+  68.75% {
+    transform: translateY(-3px);
+  }
+  70% {
+    transform: translateY(0px);
+  }
+  71.25% {
+    transform: translateY(-3px);
+  }
+  72.5% {
+    transform: translateY(0px);
+  }
+  73.75% {
+    transform: translateY(-3px);
+  }
+  75% {
+    transform: translateY(0px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+/* at the rack he reaches to different shelves as if he reads the labels, later he holds up his bottle */
+.sommelier-arm {
+  transform-box: fill-box;
+  transform-origin: top center;
+  animation: sommelier-reach 12s ease-in-out infinite;
+}
+
+@keyframes sommelier-reach {
+  0%,
+  16%,
+  100% {
+    transform: rotate(0);
+  }
+  20%,
+  24% {
+    transform: rotate(-100deg);
+  }
+  31%,
+  37% {
+    transform: rotate(-140deg);
+  }
+  46%,
+  50% {
+    transform: rotate(-70deg);
+  }
+  54%,
+  56% {
+    transform: rotate(-140deg);
+  }
+  58%,
+  80% {
+    transform: rotate(0);
+  }
+  84%,
+  94% {
+    transform: rotate(-60deg);
+  }
+}
+
+/* the bottle leaves the rack and shows up in his hand at the same moment */
+.sommelier-taken {
+  animation: sommelier-take 12s steps(1) infinite;
+}
+
+.sommelier-carried {
+  animation: sommelier-carry 12s steps(1) infinite;
+}
+
+@keyframes sommelier-take {
+  0% {
+    opacity: 1;
+  }
+  55% {
+    opacity: 0;
+  }
+}
+
+@keyframes sommelier-carry {
+  0% {
+    opacity: 0;
+  }
+  55% {
+    opacity: 1;
+  }
+}
+
+@keyframes sommelier-fade {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+/* people who turn off animations see him standing still */
+@media (prefers-reduced-motion: reduce) {
+  .sommelier *,
+  .sommelier-scene * {
+    animation: none !important;
+  }
+}

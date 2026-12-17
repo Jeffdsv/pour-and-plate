@@ -2,17 +2,20 @@ import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 
 import { Link } from 'react-router'
 import DishArt, { DishArtDefs, KindArt } from './DishArt'
 import BottleFinder from './BottleFinder'
+import SommelierLoading from './SommelierLoading'
 import WineGuide from './WineGuide'
 import { explainWineWords } from './wineWords'
 import {
   askPairing,
   fetchDishes,
   fetchPairing,
+  fetchPreference,
     MATCH_LABELS,
   type PairingDish,
   type PairingWine,
   type PairingWines,
   type WineColour,
+  type WinePreference,
 } from './wine'
 import './wine.css'
 import './pairing.css'
@@ -38,6 +41,13 @@ const TINTS: Record<WineColour, string> = {
   ORANGE: '#d9893c',
 }
 
+// the three choices next to the bottles
+const PREFERENCES: { value: WinePreference; name: string }[] = [
+  { value: 'SUGGESTED', name: 'Our pick' },
+  { value: 'WHITE', name: 'Whites' },
+  { value: 'RED', name: 'Reds' },
+]
+
 // the ring of five kinds above an open dish: its height, its widest size and how high each button sits
 const RING_HEIGHT = 170
 const RING_WIDTH = 360
@@ -61,6 +71,11 @@ export default function WinePairingPage() {
   const [loading, setLoading] = useState<'kind' | 'ask' | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [ring, setRing] = useState<Ring | null>(null)
+  // our pick, or three whites or three reds, the last two are kept once they are loaded
+  const [preference, setPreference] = useState<WinePreference>('SUGGESTED')
+  const [colourWines, setColourWines] = useState<Partial<Record<WinePreference, PairingWines>>>({})
+  const [colourLoading, setColourLoading] = useState<'look' | 'search' | null>(null)
+  const [colourError, setColourError] = useState<string | null>(null)
   // the bottle that was clicked, by its rank
   const [pickedWine, setPickedWine] = useState<number | null>(null)
   const pageRef = useRef<HTMLDivElement>(null)
@@ -110,10 +125,13 @@ export default function WinePairingPage() {
     setOpenDish(id)
   }
 
-  // new wines on the page, so no bottle is picked and nothing is found yet
+  // new wines on the page, so no bottle is picked, our pick is shown and no whites or reds are loaded
   function showWines(wines: PairingWines) {
     setResult(wines)
     setPickedWine(null)
+    setPreference('SUGGESTED')
+    setColourWines({})
+    setColourError(null)
   }
 
   async function pickKind(kindId: number) {
@@ -152,7 +170,38 @@ export default function WinePairingPage() {
     setPickedWine(wine.rank)
   }
 
-  const picked = result?.wines.find((wine) => wine.rank === pickedWine) ?? null
+  // whites or reds: a free look first, the search only comes from its own button
+  async function choosePreference(next: WinePreference) {
+    setPreference(next)
+    setPickedWine(null)
+    setColourError(null)
+    if (next === 'SUGGESTED' || colourWines[next] || !result || result.kindId === null) {
+      return
+    }
+    await loadColour(result.kindId, next, false)
+  }
+
+  async function loadColour(kindId: number, next: WinePreference, search: boolean) {
+    setColourLoading(search ? 'search' : 'look')
+    try {
+      const wines = await fetchPreference(kindId, next, search)
+      setColourWines((previous) => ({ ...previous, [next]: wines }))
+      // a search that found nothing trusted says so, instead of showing the same button again
+      if (search && wines.wines.length === 0) {
+        const name = next === 'WHITE' ? 'whites' : 'reds'
+        setColourError(`The sommelier could not find three ${name} in trusted wine sources for this dish.`)
+      }
+    } catch (failure) {
+      setColourError(failure instanceof Error ? failure.message : 'Something went wrong. Try again.')
+    } finally {
+      setColourLoading(null)
+    }
+  }
+
+  // the wines on the shelf right now, our pick or the whites or reds
+  const shown = preference === 'SUGGESTED' ? result : (colourWines[preference] ?? null)
+  const picked = shown?.wines.find((wine) => wine.rank === pickedWine) ?? null
+  const colourName = preference === 'WHITE' ? 'whites' : 'reds'
 
   return (
     <div className="wine wine-pairing" ref={pageRef}>
@@ -230,7 +279,11 @@ export default function WinePairingPage() {
           Find wine
         </button>
       </form>
-      {loading === 'ask' && <p className="pairing-wait">The sommelier is thinking. A new dish can take about 15 seconds.</p>}
+      {loading === 'ask' && (
+        <SommelierLoading
+          lines={['The sommelier is thinking about your dish...', 'Reading about food and wine...', 'Picking three wines...']}
+        />
+      )}
       {error && <p className="pairing-error">{error}</p>}
 
       {result && loading === null && (
@@ -238,43 +291,94 @@ export default function WinePairingPage() {
           <h2 className="pairing-result-title">{result.dish ? `${result.dish} · ${result.kind}` : result.kind}</h2>
 
           {result.wines.length === 0 ? (
-            <p className="pairing-empty">That does not look like a dish. Try something like lamb tagine.</p>
+            <p className="pairing-empty">
+              The sommelier could not find this dish in trusted wine sources. Try writing it another way.
+            </p>
           ) : (
             <>
-              {/* the three suggested wines as bottles, best match first */}
-              <div className="wine-rack pairing-rack" role="group" aria-label="Suggested wines">
-                {result.wines.map((wine) => (
+              {/* our pick, three whites or three reds, centred above the bottles */}
+              <div className="pairing-prefer" role="group" aria-label="Prefer">
+                <em>Prefer</em>
+                {PREFERENCES.map((option) => (
                   <button
-                    key={wine.rank}
-                    className={`wine-bottle${pickedWine === wine.rank ? ' picked' : ''}`}
-                    style={{ '--tint': TINTS[wine.colour] } as CSSProperties}
-                    onClick={() => pickWine(wine)}
+                    key={option.value}
+                    className={preference === option.value ? 'on' : ''}
+                    onClick={() => choosePreference(option.value)}
                   >
-                    <span className="pairing-match">{MATCH_LABELS[wine.rank]}</span>
-                    <span className="wine-bottle-shape" aria-hidden="true">
-                      <span className="pairing-etiquette" />
-                    </span>
-                    <span className="pairing-bottle-shadow" aria-hidden="true" />
-                    <span className="wine-bottle-label pairing-bottle-label">
-                      {wine.style}
-                      {wine.source === 'AI' && <span className="pairing-ai">AI</span>}
-                    </span>
+                    {option.name}
                   </button>
                 ))}
               </div>
-              {/* short tips for the wine words in the styles, like off dry or oaked */}
-              <div className="pairing-tips">
-                {explainWineWords(result.wines.map((wine) => wine.style)).map((tip) => (
-                  <p key={tip}>
-                    <em>{tip}</em>
-                  </p>
-                ))}
+
+              <div className="pairing-shelf">
+                {/* the wines on the shelf, best match first */}
+                <div className="pairing-shelf-main">
+                  {shown && shown.wines.length > 0 && (
+                    <div className="wine-rack pairing-rack" role="group" aria-label="Suggested wines">
+                      {shown.wines.map((wine) => (
+                        <button
+                          key={wine.rank}
+                          className={`wine-bottle${pickedWine === wine.rank ? ' picked' : ''}`}
+                          style={{ '--tint': TINTS[wine.colour] } as CSSProperties}
+                          onClick={() => pickWine(wine)}
+                        >
+                          <span className="pairing-match">{MATCH_LABELS[wine.rank]}</span>
+                          <span className="wine-bottle-shape" aria-hidden="true">
+                            <span className="pairing-etiquette" />
+                          </span>
+                          <span className="pairing-bottle-shadow" aria-hidden="true" />
+                          <span className="wine-bottle-label pairing-bottle-label">
+                            {wine.style}
+                            {wine.source === 'AI' && <span className="pairing-ai">AI</span>}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {colourLoading === 'look' && <p className="pairing-wait">Looking in the cellar...</p>}
+                  {colourLoading === 'search' && (
+                    <SommelierLoading
+                      lines={[`Looking for ${colourName} for this dish...`, 'Reading about food and wine...', 'Picking three...']}
+                    />
+                  )}
+                  {/* no whites or reds saved yet, so the only way on is a button that says what it costs */}
+                  {preference !== 'SUGGESTED' && shown && shown.wines.length === 0 && colourLoading === null && !colourError && (
+                    <div className="pairing-search">
+                      <p>No {colourName} saved for this dish yet.</p>
+                      <button className="pairing-go" onClick={() => result.kindId !== null && loadColour(result.kindId, preference, true)}>
+                        Find three {colourName}
+                      </button>
+                      <span className="pairing-cost">uses 1 of 40 today</span>
+                    </div>
+                  )}
+                  {colourError && <p className="pairing-error">{colourError}</p>}
+                </div>
+
               </div>
-              {pickedWine === null && <p className="pairing-hint">Click a bottle to see good ones to buy.</p>}
+
+              {/* short tips for the wine words in the styles, like off dry or oaked */}
+              {shown && (
+                <div className="pairing-tips">
+                  {explainWineWords(shown.wines.map((wine) => wine.style)).map((tip) => (
+                    <p key={tip}>
+                      <em>{tip}</em>
+                    </p>
+                  ))}
+                </div>
+              )}
+              {shown && shown.wines.length > 0 && pickedWine === null && (
+                <p className="pairing-hint">Click a bottle to see good ones to buy.</p>
+              )}
 
               {/* the clicked wine and its real bottles, right under the bottles */}
               {picked && result.kindId !== null && (
-                <BottleFinder key={result.kindId} kindId={result.kindId} wine={picked} />
+                <BottleFinder
+                  key={`${result.kindId}-${preference}`}
+                  kindId={result.kindId}
+                  preference={preference}
+                  wine={picked}
+                />
               )}
 
               {/* the chat knows the dish and the bottles, so you can ask about them */}
@@ -284,7 +388,9 @@ export default function WinePairingPage() {
                 intro="Ask about these wines, a cheaper option or something completely different."
                 suggestions={['Cheaper options', 'Something red instead', 'One wine for the whole dinner']}
                 placeholder="Is there a cheaper option?"
-                context={`We are eating ${result.kind}${result.dish ? ` (${result.dish})` : ''}. The suggested wines are ${result.wines
+                context={`We are eating ${result.kind}${result.dish ? ` (${result.dish})` : ''}. The suggested wines are ${(
+                  shown ?? result
+                ).wines
                   .map((wine) => wine.style)
                   .join(', ')}.`}
               />

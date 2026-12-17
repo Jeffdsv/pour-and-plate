@@ -66,6 +66,10 @@ public class WineGuideService {
         // read once and used in both steps
         String known = knownRegions();
         String research = research(question, history, known);
+        // sometimes the search ends without any text, then there is nothing to turn into labels
+        if (research.isBlank()) {
+            return new GuideAnswer("I could not find a good answer this time. Try asking in another way.", List.of());
+        }
         return format(research, known);
     }
 
