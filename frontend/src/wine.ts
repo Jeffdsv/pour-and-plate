@@ -219,6 +219,7 @@ export interface PairingBottles {
   mode: BottleMode
   market: BottleMarket
   currency: Currency
+  searched: boolean
   bottles: PairingBottle[]
 }
 
@@ -228,11 +229,12 @@ export async function fetchBottles(
   rank: number,
   mode: BottleMode,
   market: BottleMarket,
+  search: boolean,
 ): Promise<PairingBottles> {
   const response = await apiFetch('/api/wine/pairing/bottles', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...csrfHeaders() },
-    body: JSON.stringify({ kind, rank, mode, market }),
+    body: JSON.stringify({ kind, rank, mode, market, search }),
   })
   if (response.status === 429) {
     throw new Error('You have used all of your 40 questions today. Try again tomorrow.')

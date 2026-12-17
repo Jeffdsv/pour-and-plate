@@ -72,6 +72,19 @@ class FoodPairingBottlesApiIntegrationTest {
         assertThat(api.login("svent", "test-password").statusCode()).isEqualTo(200);
     }
 
+    // a look without search is free: nothing saved yet, so the ai is never asked and no question is used
+    @Test
+    void lookWithoutSearch_neverAsksTheAi() throws Exception {
+        HttpResponse<String> response = askBottles("GEMS", "SE", false);
+        assertThat(response.statusCode()).isEqualTo(200);
+
+        Boolean searched = JsonPath.read(response.body(), "$.searched");
+        assertThat(searched).isFalse();
+        verify(finder, never()).find(anyString(), anyString(), any(), any(), anyString());
+        Integer used = jdbc.queryForObject("SELECT count(*) FROM ai_guide_usage", Integer.class);
+        assertThat(used).isZero();
+    }
+
     // trusted bottles are saved once, a bottle with a link the search never cited is thrown away
     @Test
     void bottles_areSavedOnce_andUntrustedLinksAreDropped() throws Exception {
@@ -82,7 +95,7 @@ class FoodPairingBottlesApiIntegrationTest {
                         bottle("Estate C", 20, "EUR", "https://alltomvin.se/c/"))),
                 Set.of("https://www.decanter.com/review/a", "https://alltomvin.se/c")));
 
-        HttpResponse<String> first = askBottles("GEMS", "SE");
+        HttpResponse<String> first = askBottles("GEMS", "SE", true);
         assertThat(first.statusCode()).isEqualTo(200);
 
         List<String> producers = JsonPath.read(first.body(), "$.bottles[*].producer");
@@ -99,8 +112,10 @@ class FoodPairingBottlesApiIntegrationTest {
         String source = JsonPath.read(first.body(), "$.bottles[0].source");
         assertThat(source).isEqualTo("AI");
 
-        // the same click again comes from the database
-        HttpResponse<String> second = askBottles("GEMS", "SE");
+        // a free look afterwards finds the saved bottles
+        HttpResponse<String> second = askBottles("GEMS", "SE", false);
+        Boolean searched = JsonPath.read(second.body(), "$.searched");
+        assertThat(searched).isTrue();
         List<String> again = JsonPath.read(second.body(), "$.bottles[*].producer");
         assertThat(again).containsExactly("Estate A", "Estate C");
         verify(finder, times(1)).find(anyString(), anyString(), any(), any(), anyString());
@@ -113,8 +128,8 @@ class FoodPairingBottlesApiIntegrationTest {
                 new BottleAnswer(List.of(bottle("Estate A", 20, "EUR", "https://www.decanter.com/a"))),
                 Set.of("https://www.decanter.com/a")));
 
-        askBottles("GEMS", "SE");
-        askBottles("GEMS", "ANY");
+        askBottles("GEMS", "SE", true);
+        askBottles("GEMS", "ANY", true);
 
         verify(finder, times(2)).find(anyString(), anyString(), any(), any(), anyString());
     }
@@ -125,7 +140,7 @@ class FoodPairingBottlesApiIntegrationTest {
         when(finder.find(anyString(), anyString(), any(), any(), anyString()))
                 .thenReturn(new FoundBottles(new BottleAnswer(List.of()), Set.of()));
 
-        HttpResponse<String> response = askBottles("CLASSICS", "ANY");
+        HttpResponse<String> response = askBottles("CLASSICS", "ANY", true);
         assertThat(response.statusCode()).isEqualTo(200);
 
         List<Object> found = JsonPath.read(response.body(), "$.bottles");
@@ -146,7 +161,7 @@ class FoodPairingBottlesApiIntegrationTest {
                 SELECT id, ?, 40 FROM app_user WHERE username = 'svent'
                 """, today);
 
-        HttpResponse<String> response = askBottles("GEMS", "SE");
+        HttpResponse<String> response = askBottles("GEMS", "SE", true);
 
         assertThat(response.statusCode()).isEqualTo(429);
         verify(finder, never()).find(anyString(), anyString(), any(), any(), anyString());
@@ -156,7 +171,7 @@ class FoodPairingBottlesApiIntegrationTest {
     @Test
     void unknownWine_returns400() throws Exception {
         HttpResponse<String> response = api.post("/api/wine/pairing/bottles", """
-                { "kind": %d, "rank": 3, "mode": "GEMS", "market": "SE" }
+                { "kind": %d, "rank": 3, "mode": "GEMS", "market": "SE", "search": false }
                 """.formatted(kindId));
 
         assertThat(response.statusCode()).isEqualTo(400);
@@ -164,10 +179,10 @@ class FoodPairingBottlesApiIntegrationTest {
 
     // helpers
 
-    private HttpResponse<String> askBottles(String mode, String market) throws Exception {
+    private HttpResponse<String> askBottles(String mode, String market, boolean search) throws Exception {
         return api.post("/api/wine/pairing/bottles", """
-                { "kind": %d, "rank": 1, "mode": "%s", "market": "%s" }
-                """.formatted(kindId, mode, market));
+                { "kind": %d, "rank": 1, "mode": "%s", "market": "%s", "search": %b }
+                """.formatted(kindId, mode, market, search));
     }
 
     private BottleSuggestion bottle(String producer, double price, String currency, String url) {

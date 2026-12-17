@@ -337,13 +337,95 @@
   margin: 4px 0;
 }
 
-/* the two switches above the chat, each a pill with two halves */
+/* the question before the first search, asked once and remembered */
+.pairing-question {
+  margin-top: 8px;
+  padding: 20px;
+  border-radius: 16px;
+  border: 1px dashed rgba(231, 196, 108, 0.45);
+  text-align: center;
+  animation: pairing-rise 0.35s ease-out both;
+}
+
+.pairing-question h4 {
+  margin: 0;
+  font-size: 1.15rem;
+  color: #fff;
+}
+
+/* the main button of the finder, the same gold as the rest of the page */
+.pairing-go {
+  margin-top: 8px;
+  padding: 12px 22px;
+  border: none;
+  border-radius: 999px;
+  background: var(--gold);
+  color: #3a0c18;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pairing-go:hover {
+  filter: brightness(1.08);
+}
+
+/* the small line that says what was chosen, with a link to change it */
+.pairing-choice {
+  margin: 0 0 8px;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 0.9rem;
+}
+
+.pairing-change {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--gold);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* shown when nothing is saved yet, the only way to start a search */
+.pairing-search {
+  padding: 16px 0 4px;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.8);
+  animation: pairing-rise 0.35s ease-out both;
+}
+
+.pairing-search p {
+  margin: 0 0 4px;
+}
+
+/* the labels rise in one after the other */
+.pairing-bottles .wine-label {
+  animation: pairing-rise 0.5s ease-out both;
+}
+
+.pairing-bottles .wine-label:nth-child(2) {
+  animation-delay: 0.12s;
+}
+
+.pairing-bottles .wine-label:nth-child(3) {
+  animation-delay: 0.24s;
+}
+
+@keyframes pairing-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+/* the two switches in the question, each a pill with two halves */
 .pairing-switches {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 12px;
-  margin: 24px 0 8px;
+  margin: 16px 0 8px;
 }
 
 .pairing-switch {

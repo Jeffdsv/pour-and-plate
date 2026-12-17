@@ -38,9 +38,10 @@ public class FoodPairingController {
     public record AskRequest(@NotBlank @Size(max = 60) String dish) {
     }
 
-    // what the frontend sends when a bottle is clicked: which kind, which of its three wines, and the two switches
+    // what the frontend sends for a clicked bottle: which kind, which of its three wines, the two choices
+    // and search, which is only true when the user pressed the button that uses one of the daily questions
     public record BottlesRequest(@NotNull Long kind, @Min(1) @Max(3) int rank,
-                                 @NotNull BottleMode mode, @NotNull BottleMarket market) {
+                                 @NotNull BottleMode mode, @NotNull BottleMarket market, boolean search) {
     }
 
     private final FoodPairingService pairings;
@@ -71,11 +72,13 @@ public class FoodPairingController {
         return pairings.dishes();
     }
 
-    // GET /api/wine/pairing?kind=3
+    // GET /api/wine/pairing?kind=3 and optional preference=WHITE or RED, our own suggestion when left out
     // the three wines for one kind, producer prices in the currency the user picked
     @GetMapping
-    public PairingWines wines(@RequestParam long kind, Authentication authentication) {
-        return pairings.wines(kind, me(authentication).getCurrency());
+    public PairingWines wines(@RequestParam long kind,
+                              @RequestParam(defaultValue = "SUGGESTED") WinePreference preference,
+                              Authentication authentication) {
+        return pairings.wines(kind, preference, me(authentication).getCurrency());
     }
 
     // POST /api/wine/pairing/ask with a dish the user typed
@@ -103,8 +106,8 @@ public class FoodPairingController {
         return pairings.saveAsked(dish, answer, currency);
     }
 
-    // POST /api/wine/pairing/bottles with the clicked wine and the two switches
-    // bottles found before come from the database, otherwise the ai searches trusted wine sites
+    // POST /api/wine/pairing/bottles with the clicked wine and the two choices
+    // saved bottles always come back for free, the ai only searches when search is true
     @PostMapping("/bottles")
     public PairingBottles bottles(@Valid @RequestBody BottlesRequest body, Authentication authentication) {
         AppUser me = me(authentication);
@@ -113,6 +116,10 @@ public class FoodPairingController {
         Optional<PairingBottles> saved = bottles.saved(wine.pairingId(), body.mode(), body.market(), me.getCurrency());
         if (saved.isPresent()) {
             return saved.get();
+        }
+        // nothing saved and no search asked for, so the page shows the search button
+        if (!body.search()) {
+            return new PairingBottles(body.mode(), body.market(), me.getCurrency(), false, List.of());
         }
 
         useOneQuestion(me);

@@ -80,7 +80,7 @@ public class PairingBottleService {
                 rs.getString("source_url"),
                 site(rs.getString("source_url")),
                 rs.getString("source")), pairingId, mode.name(), market.name());
-        return bottles.isEmpty() ? Optional.empty() : Optional.of(new PairingBottles(mode, market, currency, bottles));
+        return bottles.isEmpty() ? Optional.empty() : Optional.of(new PairingBottles(mode, market, currency, true, bottles));
     }
 
     // checks what the ai found and saves the bottles that pass, then reads them back
@@ -116,7 +116,7 @@ public class PairingBottleService {
 
         // nothing we can trust, so nothing is saved and the page says so
         if (clean.isEmpty()) {
-            return new PairingBottles(mode, market, currency, List.of());
+            return new PairingBottles(mode, market, currency, true, List.of());
         }
 
         for (int i = 0; i < clean.size(); i++) {
@@ -132,7 +132,7 @@ public class PairingBottleService {
                     priceEur(bottle.price(), bottle.currency()), bottle.why(), bottle.sourceUrl());
         }
         return saved(wine.pairingId(), mode, market, currency)
-                .orElse(new PairingBottles(mode, market, currency, List.of()));
+                .orElse(new PairingBottles(mode, market, currency, true, List.of()));
     }
 
     // a price in the currency of the source turned into euros with our own rates, unknown or silly prices become empty

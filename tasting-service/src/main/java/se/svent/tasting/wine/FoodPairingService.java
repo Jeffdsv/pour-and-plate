@@ -62,9 +62,9 @@ public class FoodPairingService {
                 .toList();
     }
 
-    // the wines for one kind, with the gem label when the region is in our list
+    // the wines for one kind and one preference, with the gem label when the region is in our list
     // a typed dish has no dish above it, so the dish is empty then
-    public PairingWines wines(long kindId, CurrencyCode currency) {
+    public PairingWines wines(long kindId, WinePreference preference, CurrencyCode currency) {
         List<String[]> kind = jdbc.query("""
                 SELECT d.name AS dish_name, k.name AS kind_name
                 FROM food_kind k
@@ -76,16 +76,17 @@ public class FoodPairingService {
         }
 
         // the region name comes along so we can find its label below
-        record Row(int rank, String style, String colour, String why, String source, String region) {
+        record Row(int rank, String style, String colour, String why, String source, String region, String url) {
         }
         List<Row> rows = jdbc.query("""
-                SELECT p.rank, p.style, p.colour, p.why, p.source, r.name AS region
+                SELECT p.rank, p.style, p.colour, p.why, p.source, r.name AS region, p.source_url
                 FROM food_pairing p
                 LEFT JOIN wine_region r ON r.id = p.region_id
-                WHERE p.kind_id = ?
+                WHERE p.kind_id = ? AND p.preference = ?
                 ORDER BY p.rank
                 """, (rs, row) -> new Row(rs.getInt("rank"), rs.getString("style"), rs.getString("colour"),
-                rs.getString("why"), rs.getString("source"), rs.getString("region")), kindId);
+                        rs.getString("why"), rs.getString("source"), rs.getString("region"), rs.getString("source_url")),
+                kindId, preference.name());
 
         // the labels are built by the gems service, so prices are already in the users currency
         List<String> regionNames = rows.stream().map(Row::region).filter(Objects::nonNull).toList();
@@ -96,17 +97,18 @@ public class FoodPairingService {
 
         List<PairingWine> wines = rows.stream()
                 .map(r -> new PairingWine(r.rank(), r.style(), r.colour(), r.why(), r.source(),
-                        r.region() == null ? null : labels.get(r.region().toLowerCase(Locale.ROOT))))
+                        r.region() == null ? null : labels.get(r.region().toLowerCase(Locale.ROOT)),
+                        r.url(), SourceLinks.site(r.url())))
                 .toList();
 
-        return new PairingWines(kindId, kind.get(0)[0], kind.get(0)[1], currency, wines);
+        return new PairingWines(kindId, kind.get(0)[0], kind.get(0)[1], preference, currency, wines);
     }
 
     // a typed dish someone already asked about, whatever the capitals
     public Optional<PairingWines> asked(String dish, CurrencyCode currency) {
         List<Long> ids = jdbc.queryForList(
                 "SELECT id FROM food_kind WHERE dish_id IS NULL AND lower(name) = lower(?)", Long.class, dish);
-        return ids.isEmpty() ? Optional.empty() : Optional.of(wines(ids.get(0), currency));
+        return ids.isEmpty() ? Optional.empty() : Optional.of(wines(ids.get(0), WinePreference.SUGGESTED, currency));
     }
 
     // checks the ai answer, saves the dish with its wines and gives back the same answer as a curated kind
@@ -142,7 +144,7 @@ public class FoodPairingService {
 
         // nothing usable, for example when the message was not about food, so nothing is saved
         if (clean.isEmpty()) {
-            return new PairingWines(null, null, dish, currency, List.of());
+            return new PairingWines(null, null, dish, WinePreference.SUGGESTED, currency, List.of());
         }
 
         // if someone saved the same dish a moment ago, their row is kept
@@ -155,10 +157,10 @@ public class FoodPairingService {
             jdbc.update("""
                     INSERT INTO food_pairing (kind_id, rank, style, colour, why, region_id, source)
                     VALUES (?, ?, ?, ?, ?, (SELECT id FROM wine_region WHERE name = ?), 'AI')
-                    ON CONFLICT (kind_id, rank) DO NOTHING
+                    ON CONFLICT (kind_id, preference, rank) DO NOTHING
                     """, kindId, i + 1, wine.style(), wine.colour(), wine.why(), wine.region());
         }
-        return wines(kindId, currency);
+        return wines(kindId, WinePreference.SUGGESTED, currency);
     }
 
     // Red or rosé become RED or ROSE, anything else is not a colour we show

@@ -1,18 +1,14 @@
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import DishArt, { DishArtDefs, KindArt } from './DishArt'
-import BottleLabel from './BottleLabel'
+import BottleFinder from './BottleFinder'
 import WineGuide from './WineGuide'
 import { explainWineWords } from './wineWords'
 import {
   askPairing,
-  fetchBottles,
   fetchDishes,
   fetchPairing,
     MATCH_LABELS,
-  type BottleMarket,
-  type BottleMode,
-  type PairingBottles,
   type PairingDish,
   type PairingWine,
   type PairingWines,
@@ -42,28 +38,6 @@ const TINTS: Record<WineColour, string> = {
   ORANGE: '#d9893c',
 }
 
-// the two switches above the bottles, remembered in this browser
-const MODE_KEY = 'pairing-bottle-mode'
-const MARKET_KEY = 'pairing-bottle-market'
-
-// reads a remembered switch, storage can be turned off so a failure just gives the default
-function remembered<T extends string>(key: string, allowed: T[], fallback: T): T {
-  try {
-    const value = localStorage.getItem(key)
-    return allowed.includes(value as T) ? (value as T) : fallback
-  } catch {
-    return fallback
-  }
-}
-
-function remember(key: string, value: string) {
-  try {
-    localStorage.setItem(key, value)
-  } catch {
-    // nothing to do, the switch still works until the page reloads
-  }
-}
-
 // the ring of five kinds above an open dish: its height, its widest size and how high each button sits
 const RING_HEIGHT = 170
 const RING_WIDTH = 360
@@ -89,12 +63,6 @@ export default function WinePairingPage() {
   const [ring, setRing] = useState<Ring | null>(null)
   // the bottle that was clicked, by its rank
   const [pickedWine, setPickedWine] = useState<number | null>(null)
-  const [mode, setMode] = useState<BottleMode>(() => remembered(MODE_KEY, ['GEMS', 'CLASSICS'], 'GEMS'))
-  const [market, setMarket] = useState<BottleMarket>(() => remembered(MARKET_KEY, ['SE', 'ANY'], 'SE'))
-  // the bottles found so far, by wine, mode and market, so a second click costs nothing
-  const [found, setFound] = useState<Record<string, PairingBottles>>({})
-  const [finding, setFinding] = useState<string | null>(null)
-  const [findError, setFindError] = useState<string | null>(null)
   const pageRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -146,9 +114,6 @@ export default function WinePairingPage() {
   function showWines(wines: PairingWines) {
     setResult(wines)
     setPickedWine(null)
-    setFound({})
-    setFinding(null)
-    setFindError(null)
   }
 
   async function pickKind(kindId: number) {
@@ -183,52 +148,11 @@ export default function WinePairingPage() {
     }
   }
 
-  // the bottles for one wine with the switches as they are, from memory, the database or the ai
-  async function loadBottles(rank: number, nextMode: BottleMode, nextMarket: BottleMarket) {
-    if (!result || result.kindId === null) {
-      return
-    }
-    const key = `${rank}-${nextMode}-${nextMarket}`
-    setFindError(null)
-    if (found[key]) {
-      return
-    }
-    setFinding(key)
-    try {
-      const bottles = await fetchBottles(result.kindId, rank, nextMode, nextMarket)
-      setFound((previous) => ({ ...previous, [key]: bottles }))
-    } catch (failure) {
-      setFindError(failure instanceof Error ? failure.message : 'Something went wrong. Try again.')
-    } finally {
-      setFinding(null)
-    }
-  }
-
   function pickWine(wine: PairingWine) {
     setPickedWine(wine.rank)
-    loadBottles(wine.rank, mode, market)
-  }
-
-  // a switch is remembered and, when a bottle is open, its bottles are fetched again for the new choice
-  function changeMode(next: BottleMode) {
-    setMode(next)
-    remember(MODE_KEY, next)
-    if (pickedWine !== null) {
-      loadBottles(pickedWine, next, market)
-    }
-  }
-
-  function changeMarket(next: BottleMarket) {
-    setMarket(next)
-    remember(MARKET_KEY, next)
-    if (pickedWine !== null) {
-      loadBottles(pickedWine, mode, next)
-    }
   }
 
   const picked = result?.wines.find((wine) => wine.rank === pickedWine) ?? null
-  const pickedKey = picked ? `${picked.rank}-${mode}-${market}` : null
-  const pickedBottles = pickedKey ? found[pickedKey] : undefined
 
   return (
     <div className="wine wine-pairing" ref={pageRef}>
@@ -348,25 +272,10 @@ export default function WinePairingPage() {
               </div>
               {pickedWine === null && <p className="pairing-hint">Click a bottle to see good ones to buy.</p>}
 
-              {/* the two switches decide which real bottles are found */}
-              <div className="pairing-switches">
-                <div className="pairing-switch" role="group" aria-label="Kind of bottles">
-                  <button className={mode === 'GEMS' ? 'on' : ''} onClick={() => changeMode('GEMS')}>
-                    Hidden gems
-                  </button>
-                  <button className={mode === 'CLASSICS' ? 'on' : ''} onClick={() => changeMode('CLASSICS')}>
-                    Classics
-                  </button>
-                </div>
-                <div className="pairing-switch" role="group" aria-label="Where to buy">
-                  <button className={market === 'SE' ? 'on' : ''} onClick={() => changeMarket('SE')}>
-                    🇸🇪 In Sweden
-                  </button>
-                  <button className={market === 'ANY' ? 'on' : ''} onClick={() => changeMarket('ANY')}>
-                    🌍 Worldwide
-                  </button>
-                </div>
-              </div>
+              {/* the clicked wine and its real bottles, right under the bottles */}
+              {picked && result.kindId !== null && (
+                <BottleFinder key={result.kindId} kindId={result.kindId} wine={picked} />
+              )}
 
               {/* the chat knows the dish and the bottles, so you can ask about them */}
               <WineGuide
@@ -380,38 +289,6 @@ export default function WinePairingPage() {
                   .join(', ')}.`}
               />
 
-              {/* the cards for the clicked bottle */}
-              {picked && (
-                <section className="pairing-cards">
-                  <span className="pairing-match">{MATCH_LABELS[picked.rank]}</span>
-                  <h3 className="pairing-style">{picked.style}</h3>
-                  <p className="pairing-why">{picked.why}</p>
-
-                  {finding === pickedKey && (
-                    <p className="pairing-wait">Finding real bottles in wine reviews. This can take about 15 seconds.</p>
-                  )}
-                  {pickedBottles && pickedBottles.bottles.length === 0 && (
-                    <p className="pairing-empty">
-                      No bottles with a trusted review were found. Try the other switch or ask the sommelier.
-                    </p>
-                  )}
-                  {pickedBottles && pickedBottles.bottles.length > 0 && (
-                    <>
-                      <div className="wine-labels pairing-bottles">
-                        {pickedBottles.bottles.map((bottle) => (
-                          <BottleLabel key={bottle.rank} bottle={bottle} currency={pickedBottles.currency} />
-                        ))}
-                      </div>
-                      <p className="pairing-disclaimer">
-                        Picked by our AI sommelier from published wine reviews. Prices and vintages change, so check
-                        the label before you buy.
-                      </p>
-                    </>
-                  )}
-
-                  {findError && <p className="pairing-error">{findError}</p>}
-                </section>
-              )}
             </>
           )}
         </section>
