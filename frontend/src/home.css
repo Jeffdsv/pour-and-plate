@@ -1,0 +1,257 @@
+/* the start page: three big doors across the whole width, then news, boxes and friends */
+.home {
+  flex: 1;
+  overflow-y: auto;
+  scrollbar-gutter: stable both-edges;
+  background: #efe8dc;
+  color: #2a1a1f;
+  font-family: "Source Sans 3", Inter, sans-serif;
+}
+
+/* the three doors, tall photo panels tinted in their own colour */
+.home-doors {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.home-door {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 280px;
+  padding: 28px 36px;
+  overflow: hidden;
+  color: #f6efe2;
+  text-decoration: none;
+  background:
+    linear-gradient(0deg, var(--door) 0%, color-mix(in srgb, var(--door) 70%, transparent) 50%, color-mix(in srgb, var(--door) 35%, transparent) 100%),
+    var(--photo) center / cover no-repeat,
+    var(--door);
+  transition: filter 0.3s ease;
+}
+
+.home-door:hover {
+  filter: brightness(1.08);
+}
+
+.home-door-name {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: clamp(2.2rem, 3.2vw, 3rem);
+  line-height: 1;
+}
+
+.home-door-text {
+  margin-top: 8px;
+  font-size: 1.15rem;
+  opacity: 0.9;
+}
+
+/* everything under the doors, centred and wide */
+.home-content {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 44px 40px 60px;
+}
+
+.home-content h2 {
+  margin: 0 0 14px;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 2rem;
+}
+
+.home-news-grid {
+  display: grid;
+  grid-template-columns: 1.7fr 1fr;
+  gap: 28px;
+}
+
+/* the big story with its photo and the headline in a cream box */
+.home-story {
+  position: relative;
+  display: block;
+  min-height: 380px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--wine);
+  color: #2a1a1f;
+  text-decoration: none;
+}
+
+.home-story img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.4s ease;
+}
+
+.home-story:hover img {
+  transform: scale(1.04);
+}
+
+.home-story-title {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max-content;
+  max-width: 80%;
+  transform: translate(-50%, -50%);
+  padding: 14px 22px;
+  background: rgba(251, 246, 238, 0.93);
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 1.9rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.home-latest-item {
+  display: block;
+  padding: 18px 0;
+  border-bottom: 1px solid #e0d3bd;
+  color: inherit;
+  text-decoration: none;
+}
+
+.home-latest-title {
+  display: block;
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.home-latest-item:hover .home-latest-title {
+  color: var(--wine-light);
+}
+
+.home-latest-meta {
+  display: block;
+  margin-top: 4px;
+  color: #8a7a70;
+  font-size: 0.95rem;
+}
+
+.home-more {
+  display: inline-block;
+  margin-top: 16px;
+  color: var(--wine-light);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.home-news-note {
+  margin: 10px 0 0;
+  color: #8a7a70;
+  font-size: 0.9rem;
+}
+
+/* three boxes stacked beside the big story */
+.home-boxes {
+  display: grid;
+  grid-template-rows: repeat(3, 1fr);
+  gap: 14px;
+}
+
+.home-box-card {
+  display: flex;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--cream);
+  border: 1px solid #e0d3bd;
+  cursor: default;
+}
+
+.home-box-photo {
+  flex: none;
+  width: 110px;
+  background: var(--box);
+}
+
+.home-box-words {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 14px 20px;
+}
+
+.home-box-name {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 1.45rem;
+}
+
+.home-box-text {
+  margin-top: 2px;
+  color: #6b5a60;
+  font-size: 1rem;
+}
+
+/* the latest headlines as text */
+.home-latest {
+  margin-top: 44px;
+}
+
+/* what my friends did lately */
+.home-friends {
+  margin-top: 44px;
+  padding: 26px 30px;
+  border-radius: 12px;
+  background: var(--cream);
+  border: 1px solid #e0d3bd;
+}
+
+.home-activity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 12px 0;
+  border-bottom: 1px solid #ece2d0;
+  font-size: 1.15rem;
+}
+
+.home-activity:last-child {
+  border-bottom: none;
+}
+
+.home-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--places-light);
+  color: #fff;
+  font-weight: 700;
+}
+
+.home-empty {
+  color: #8a7a70;
+  font-size: 1.1rem;
+}
+
+/* on a phone the doors stack and everything is one column */
+@media (max-width: 900px) {
+  .home-doors,
+  .home-news-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .home-door {
+    min-height: 220px;
+    padding: 28px;
+  }
+
+  .home-content {
+    padding: 28px 16px 40px;
+  }
+
+  .home-story {
+    min-height: 240px;
+  }
+}

@@ -25,7 +25,7 @@ const SECTIONS = [
   { to: '/map', name: 'Places' },
   { to: '/wine', name: 'Wine' },
   { to: '/beer', name: 'Beer' },
-  { to: '/stats', name: 'My stats' },
+  { to: '/stats', name: 'My profile' },
 ]
 
 // below this width we count it as a phone
@@ -141,7 +141,7 @@ function App() {
       </header>
 
       <Routes>
-        <Route path="/" element={<HomePage name={user.displayName} />} />
+        <Route path="/" element={<HomePage />} />
 
         <Route
           path="/map"

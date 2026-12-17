@@ -10,6 +10,17 @@ body,
 
 /* our colors in one place, used everywhere with var(--blue) and so on */
 :root {
+  /* one deep colour per part of the app, with gold and cream shared by all */
+  --places: #1f3a2e;
+  --places-light: #2f5d46;
+  --wine: #4a1024;
+  --wine-light: #6b1a2e;
+  --beer: #4a2c0c;
+  --beer-light: #c98a1c;
+  --stats: #1d2a3a;
+  --stats-light: #33465f;
+  --cream: #fbf6ee;
+  --brass: #e7c46c;
   --blue: #1F3A5F;
   --blue-light: #E8EEF5;
   --gold: #F5B301;
@@ -65,7 +76,7 @@ textarea {
   align-items: center;
   gap: 16px;
   margin: 0 10px;
-  padding: 10px 20px;
+  padding: 14px 28px;
   border-radius: 0 0 20px 20px;
   background: #fbf6ee;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
@@ -80,7 +91,7 @@ textarea {
 /* the section links sit in the middle of the bar */
 .top-nav {
   display: flex;
-  gap: 26px;
+  gap: 40px;
   margin: 0 auto;
 }
 
@@ -89,6 +100,7 @@ textarea {
   border-bottom: 2px solid transparent;
   color: #4a1024;
   font-weight: 600;
+  font-size: 1.15rem;
   text-decoration: none;
   transition: border-color 0.2s;
 }
@@ -799,7 +811,7 @@ a.google-toggle {
 /* the logo in the top bar is a link back to the start page */
 .logo {
   font-family: "Playfair Display", Georgia, serif;
-  font-size: 20px;
+  font-size: 24px;
   font-weight: 600;
   color: #4a1024;
   text-decoration: none;
@@ -814,57 +826,6 @@ a.google-toggle {
   background: #F7F8FA;
 }
 
-.home-title {
-  margin: 8px 0 24px;
-  font-size: 24px;
-  color: var(--blue);
-  text-align: center;
-}
-
-/* as many cards per row as fit, at least 220px wide, so phones get one per row */
-.home-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 16px;
-  max-width: 900px;
-  margin: 0 auto;
-}
-
-.home-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 28px 20px;
-  border-radius: var(--radius);
-  background: white;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
-  color: var(--text);
-  text-align: center;
-  text-decoration: none;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
-}
-
-/* the card lifts a little when you hover it */
-.home-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-}
-
-.home-icon {
-  font-size: 44px;
-}
-
-.home-card-title {
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--blue);
-}
-
-.home-card-text {
-  font-size: 14px;
-  color: var(--muted);
-}
 
 .coming-soon {
   text-align: center;

@@ -28,8 +28,8 @@ test('shows an error for a wrong password', async ({ page }) => {
   await expect(page.getByText('Wrong username or password')).toBeVisible()
 })
 
-// the right password opens the start page with my name
-test('logs in and greets me on the start page', async ({ page }) => {
+// the right password opens the start page
+test('logs in and opens the start page', async ({ page }) => {
   await page.route('**/api/auth/me', (route) => route.fulfill({ status: 401 }))
   await page.route('**/api/auth/login', (route) => route.fulfill({ json: SVENT }))
   await page.route('**/api/users', (route) => route.fulfill({ json: [] }))
@@ -39,5 +39,6 @@ test('logs in and greets me on the start page', async ({ page }) => {
   await page.getByLabel('Password').fill('secret')
   await page.getByRole('button', { name: 'Log in' }).click()
 
-  await expect(page.getByRole('heading', { name: /Hi Jeff/ })).toBeVisible()
+  // after logging in the start page shows its four doors
+  await expect(page.getByRole('navigation', { name: 'Parts of the app' })).toBeVisible()
 })

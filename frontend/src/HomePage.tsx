@@ -1,26 +1,131 @@
+import { useEffect, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router'
+import { SAMPLE_NEWS, type NewsItem } from './news'
+import { fetchActivity, type FriendActivity } from './restaurants'
+import './home.css'
 
-// the three parts of the app, add more here later and they show up as cards
-const SECTIONS = [
-  { to: '/map', icon: '🍽️', title: 'Places', text: 'Restaurants, wine bars and pubs on the map' },
-  { to: '/wine', icon: '🍷', title: 'Wine', text: 'Grapes and which wine goes with which meal' },
-  { to: '/beer', icon: '🍺', title: 'Beer', text: 'Tips, styles and brewing notes' },
-  { to: '/stats', icon: '📊', title: 'My stats', text: 'My taste profile and what we like' },
+// the three big doors at the top, each with a photo tinted in its own colour
+// a photo that is missing just leaves the colour, so the page still looks right
+const DOORS = [
+  {
+    to: '/map',
+    name: 'Places',
+    text: 'Our map of restaurants, cafés and bars',
+    colour: 'var(--places)',
+    photo: '/home/places.jpg',
+  },
+  {
+    to: '/wine',
+    name: 'Wine',
+    text: 'Hidden gems and food pairing',
+    colour: 'var(--wine)',
+    photo: '/wine/pouring.jpg',
+  },
+  {
+    to: '/beer',
+    name: 'Beer',
+    text: 'Styles and brewing notes · coming soon',
+    colour: 'var(--beer)',
+    photo: '/home/beer.jpg',
+  },
 ]
 
-// the first page after logging in, one big card per part of the app
-export default function HomePage({ name }: { name: string }) {
+// the boxes beside the big story, each one becomes its own page later
+const BOXES = [
+  { name: 'New restaurants', text: 'Opened lately near you', colour: 'var(--places-light)' },
+  { name: 'Best lunch in Stockholm', text: 'Our picks', colour: 'var(--wine-light)' },
+  { name: 'Michelin in Sweden', text: 'Stars and Bib Gourmand', colour: 'var(--beer-light)' },
+]
+
+// a date like 15 Dec
+function shortDate(date: string): string {
+  return new Date(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+}
+
+// the start page: three doors, the big story with boxes, the latest news and what friends did lately
+export default function HomePage() {
+  const news: NewsItem[] = SAMPLE_NEWS
+  const [activity, setActivity] = useState<FriendActivity[]>([])
+
+  useEffect(() => {
+    fetchActivity()
+      .then((rows) => setActivity(rows.slice(0, 5)))
+      .catch(() => setActivity([]))
+  }, [])
+
+  const [top, ...latest] = news
+
   return (
-    <div className="page">
-      <h1 className="home-title">Hi {name}, what are you in the mood for?</h1>
-      <div className="home-cards">
-        {SECTIONS.map((section) => (
-          <Link key={section.to} to={section.to} className="home-card">
-            <span className="home-icon">{section.icon}</span>
-            <span className="home-card-title">{section.title}</span>
-            <span className="home-card-text">{section.text}</span>
+    <div className="home">
+      {/* the three doors fill the whole width */}
+      <nav className="home-doors" aria-label="Parts of the app">
+        {DOORS.map((door) => (
+          <Link
+            key={door.to}
+            to={door.to}
+            className="home-door"
+            style={{ '--door': door.colour, '--photo': `url(${door.photo})` } as CSSProperties}
+          >
+            <span className="home-door-name">{door.name}</span>
+            <span className="home-door-text">{door.text}</span>
           </Link>
         ))}
+      </nav>
+
+      <div className="home-content">
+        {/* the big story with the boxes beside it */}
+        <section className="home-news">
+          <h2>News</h2>
+          <div className="home-news-grid">
+            <a className="home-story" href={top.url} target="_blank" rel="noopener noreferrer">
+              {top.image && <img src={top.image} alt="" />}
+              <span className="home-story-title">{top.title} →</span>
+            </a>
+            <div className="home-boxes">
+              {BOXES.map((box) => (
+                <div key={box.name} className="home-box-card" style={{ '--box': box.colour } as CSSProperties}>
+                  <span className="home-box-photo" />
+                  <span className="home-box-words">
+                    <span className="home-box-name">{box.name}</span>
+                    <span className="home-box-text">{box.text} · coming soon</span>
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* the latest headlines as text under the story */}
+        <section className="home-latest">
+          <h2>Latest</h2>
+          {latest.slice(0, 3).map((item) => (
+            <a key={item.title} className="home-latest-item" href={item.url} target="_blank" rel="noopener noreferrer">
+              <span className="home-latest-title">{item.title} →</span>
+              <span className="home-latest-meta">
+                {item.source} · {shortDate(item.date)}
+              </span>
+            </a>
+          ))}
+          <span className="home-more">More news soon</span>
+          <p className="home-news-note">Example headlines until the news feed is connected.</p>
+        </section>
+
+        {/* what my friends did lately */}
+        <section className="home-friends">
+          <h2>Friends lately</h2>
+          {activity.length === 0 && <p className="home-empty">Nothing from your friends yet.</p>}
+          {activity.map((row) => (
+            <p key={`${row.id}-${row.displayName}`} className="home-activity">
+              <span className="home-avatar">{row.displayName.charAt(0).toUpperCase()}</span>
+              <span>
+                <b>{row.displayName}</b>{' '}
+                {row.status === 'VISITED'
+                  ? `rated ${row.name}${row.score !== null ? ` ${row.score}/10` : ''}`
+                  : `wants to go to ${row.name}`}
+              </span>
+            </p>
+          ))}
+        </section>
       </div>
     </div>
   )
