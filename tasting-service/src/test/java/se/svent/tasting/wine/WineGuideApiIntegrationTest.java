@@ -66,7 +66,7 @@ class WineGuideApiIntegrationTest {
     // a region we dont have is saved with source AI and shown with the price in kronor
     @Test
     void newRegion_isSavedAsAi() throws Exception {
-        when(guide.ask(anyString(), any())).thenReturn(answer(label("Test Ridge")));
+        when(guide.ask(anyString(), any(), any(), any())).thenReturn(answer(label("Test Ridge")));
 
         HttpResponse<String> response = ask();
         assertThat(response.statusCode()).isEqualTo(200);
@@ -86,7 +86,7 @@ class WineGuideApiIntegrationTest {
     @Test
     void existingRegion_isNotOverwritten() throws Exception {
         // other capitals on purpose, it should still find my region
-        when(guide.ask(anyString(), any())).thenReturn(answer(label("test valley")));
+        when(guide.ask(anyString(), any(), any(), any())).thenReturn(answer(label("test valley")));
 
         HttpResponse<String> response = ask();
 
@@ -116,13 +116,13 @@ class WineGuideApiIntegrationTest {
         HttpResponse<String> response = ask();
 
         assertThat(response.statusCode()).isEqualTo(429);
-        verify(guide, never()).ask(anyString(), any());
+        verify(guide, never()).ask(anyString(), any(), any(), any());
     }
 
     // when claude fails the user gets 503 instead of a crash
     @Test
     void claudeFails_returns503() throws Exception {
-        when(guide.ask(anyString(), any())).thenThrow(new AnthropicException("claude is down"));
+        when(guide.ask(anyString(), any(), any(), any())).thenThrow(new AnthropicException("claude is down"));
 
         HttpResponse<String> response = ask();
 

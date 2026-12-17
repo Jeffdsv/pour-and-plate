@@ -216,15 +216,24 @@
   justify-content: flex-start;
 }
 
+/* the way back, a small gold pill so it is easy to see on the dark pages */
 .wine-back {
   align-self: flex-start;
-  color: rgba(255, 255, 255, 0.8);
-  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 16px;
+  border: 1px solid rgba(231, 196, 108, 0.6);
+  border-radius: 999px;
+  color: var(--gold);
   font-weight: 600;
+  text-decoration: none;
+  transition: background 0.2s, border-color 0.2s;
 }
 
 .wine-back:hover {
-  color: #fff;
+  border-color: var(--gold);
+  background: rgba(231, 196, 108, 0.12);
 }
 
 /* the bottle rack, a dark glass shelf with five bottles standing on a wooden edge */

@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 
 import { Link } from 'react-router'
 import GemLabel from './GemLabel'
 import WineGuide from './WineGuide'
+import ChoicePicker from './ChoicePicker'
+import { rememberChoice, rememberedChoice, type BottleChoice } from './bottleChoice'
 import {
   CURRENCIES,
   fetchGems,
@@ -68,6 +70,8 @@ export default function WineGemsPage() {
 
   // false shows the top picks, true shows every gem
   const [showAll, setShowAll] = useState(false)
+  // hidden gems or classics and where to buy, the same remembered choice as on the pairing page
+  const [choice, setChoice] = useState<BottleChoice>(rememberedChoice)
 
   // the place the page scrolls to when the gems have loaded
   const resultsRef = useRef<HTMLElement>(null)
@@ -191,12 +195,21 @@ export default function WineGemsPage() {
                 ))}
               </select>
             </label>
+            <ChoicePicker
+              compact
+              choice={choice}
+              onChoice={(next) => {
+                setChoice(next)
+                rememberChoice(next)
+              }}
+            />
             <button type="submit" className="wine-apply">
               Show wines
             </button>
           </form>
 
-          <WineGuide />
+          {/* the guide knows the colour and the choice, so its tips follow them */}
+          <WineGuide context={`I am looking at ${colourName} wines.`} choice={choice} />
 
           <h2 className="wine-results-title">
             {showAll ? `All ${colourName} gems` : `Top ${colourName} picks`}

@@ -23,14 +23,15 @@ export default function WineHubPage() {
           </div>
         </Link>
 
-        <div className="wine-door soon">
+        <Link to="/wine/pairing" className="wine-door">
           <div className="wine-door-photo" style={{ backgroundImage: 'url(/wine/pouring.jpg)' }} />
           <div className="wine-door-text">
-            <span className="wine-badge">Coming soon</span>
+            <span className="wine-eyebrow">Pair</span>
             <h2 className="wine-door-title">Food and wine</h2>
             <p className="wine-door-sub">Tell it what you are eating and get the right bottle.</p>
+            <span className="wine-door-go">Find a match →</span>
           </div>
-        </div>
+        </Link>
       </div>
 
       <p className="wine-credits">

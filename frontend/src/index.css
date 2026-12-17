@@ -58,14 +58,53 @@ textarea {
 /* ========== top bar ========== */
 
 /* clean white top bar with a soft shadow */
+/* the top bar is a cream label hanging from the top, with round corners at the bottom */
 .top-bar {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 16px;
-  background: white;
-  box-shadow: 0 1px 8px rgba(0, 0, 0, 0.08);
+  gap: 16px;
+  margin: 0 10px;
+  padding: 10px 20px;
+  border-radius: 0 0 20px 20px;
+  background: #fbf6ee;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
   z-index: 1200;
+}
+
+/* behind the round corners, dark red on the wine pages */
+.app-wine {
+  background: #3a0c18;
+}
+
+/* the section links sit in the middle of the bar */
+.top-nav {
+  display: flex;
+  gap: 26px;
+  margin: 0 auto;
+}
+
+.top-nav a {
+  padding: 4px 0;
+  border-bottom: 2px solid transparent;
+  color: #4a1024;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color 0.2s;
+}
+
+.top-nav a:hover {
+  border-bottom-color: rgba(176, 138, 62, 0.5);
+}
+
+/* the page you are on, a gold line under it */
+.top-nav a.active {
+  border-bottom-color: #b08a3e;
+}
+
+/* the menu button only shows on a phone */
+.nav-toggle {
+  display: none;
 }
 
 .top-bar strong {
@@ -74,25 +113,57 @@ textarea {
   color: var(--blue);
 }
 
-/* pushes my name and the log out button to the right */
+/* my name and the log out button stay on the right */
 .top-bar .user-name {
-  margin-left: auto;
   font-weight: 500;
-  color: var(--muted);
+  color: #6b5a60;
 }
 
-/* pill shaped button */
+/* pill shaped button with a thin gold edge */
 .top-bar button:not(.menu-button) {
-  padding: 8px 16px;
-  border: 1px solid #D1D5DB;
+  padding: 7px 16px;
+  border: 1px solid #c9a96b;
   border-radius: 999px;
-  background: white;
-  font-weight: 500;
+  background: none;
+  color: #4a1024;
+  font-weight: 600;
   cursor: pointer;
 }
 
 .top-bar button:not(.menu-button):hover {
-  background: #F3F4F6;
+  background: rgba(201, 169, 107, 0.15);
+}
+
+/* on a phone the links fold into a list under the bar, opened with the menu button */
+@media (max-width: 768px) {
+  .top-bar {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 8px 14px;
+  }
+
+  .top-bar .user-name {
+    display: none;
+  }
+
+  .top-bar .nav-toggle {
+    display: inline-block;
+    margin-left: auto;
+  }
+
+  .top-nav {
+    display: none;
+    order: 10;
+    flex-basis: 100%;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0;
+    padding: 6px 0 4px;
+  }
+
+  .top-nav.open {
+    display: flex;
+  }
 }
 
 /* the button that opens the side panel, round when you hover it */
@@ -727,9 +798,10 @@ a.google-toggle {
 
 /* the logo in the top bar is a link back to the start page */
 .logo {
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--blue);
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 20px;
+  font-weight: 600;
+  color: #4a1024;
   text-decoration: none;
 }
 
