@@ -31,6 +31,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/invites/*/accept").permitAll()
                         // only the admin can make new links
                         .requestMatchers(HttpMethod.POST, "/api/invites").hasRole("ADMIN")
+                        // the admin pages, like approving places the ai found
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().denyAll())
 

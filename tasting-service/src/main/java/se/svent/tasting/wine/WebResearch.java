@@ -10,19 +10,19 @@ import java.util.LinkedHashSet;
 import java.util.Set;
 
 // runs a question with web search and keeps going when claude pauses a long search
-final class WebResearch {
+public final class WebResearch {
 
     // how many times a paused search may continue before we stop waiting
     private static final int MAX_CONTINUES = 3;
 
     // the whole answer as plain text and every link it cites
-    record Result(String text, Set<String> sources) {
+    public record Result(String text, Set<String> sources) {
     }
 
     private WebResearch() {
     }
 
-    static Result run(AnthropicClient claude, MessageCreateParams params) {
+    public static Result run(AnthropicClient claude, MessageCreateParams params) {
         StringBuilder text = new StringBuilder();
         Set<String> sources = new LinkedHashSet<>();
         MessageCreateParams current = params;

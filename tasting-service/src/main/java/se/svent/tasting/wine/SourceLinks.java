@@ -10,13 +10,13 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 // small helpers for the links ai answers are built on
-final class SourceLinks {
+public final class SourceLinks {
 
     private SourceLinks() {
     }
 
     // the short name of the site, like decanter.com, empty stays empty
-    static String site(String url) {
+    public static String site(String url) {
         if (url == null) {
             return null;
         }
@@ -29,7 +29,7 @@ final class SourceLinks {
     }
 
     // every link an answer with web search cites, in the order they appear
-    static Set<String> cited(Message message) {
+    public static Set<String> cited(Message message) {
         Set<String> urls = new LinkedHashSet<>();
         message.content().stream()
                 .flatMap(block -> block.text().stream())
@@ -40,7 +40,7 @@ final class SourceLinks {
     }
 
     // a link is trusted when it is https and one of the links the web search really cited
-    static boolean trusted(String url, Collection<String> cited) {
+    public static boolean trusted(String url, Collection<String> cited) {
         if (url == null || !url.startsWith("https://")) {
             return false;
         }
