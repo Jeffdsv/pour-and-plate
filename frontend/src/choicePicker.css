@@ -1,0 +1,76 @@
+/* hidden gems or classics and where to buy, gold line icons, the picked one is gold */
+.choice-picker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.choice-options {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 28px;
+}
+
+.choice-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  border: none;
+  background: none;
+  color: rgba(255, 255, 255, 0.5);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+
+.choice-option svg {
+  width: 32px;
+  height: 32px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+}
+
+.choice-option:hover {
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.choice-option.on {
+  color: var(--gold, #e7c46c);
+}
+
+.choice-option-name {
+  display: block;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 1.4rem;
+}
+
+.choice-option-hint {
+  display: block;
+  font-size: 1rem;
+  opacity: 0.8;
+}
+
+/* the small one row version for the filter bar */
+.choice-picker.compact {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+
+.choice-picker.compact .choice-options {
+  gap: 4px 16px;
+}
+
+.choice-picker.compact .choice-option svg {
+  width: 22px;
+  height: 22px;
+}
+
+.choice-picker.compact .choice-option-name {
+  font-size: 1.05rem;
+}

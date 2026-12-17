@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import GemLabel from './GemLabel'
 import { askGuide, type Currency, type GemRegion, type GuideTurn } from './wine'
 import SommelierLoading from './SommelierLoading'
+import type { BottleChoice } from './bottleChoice'
 
 // ideas for people who do not know what to ask
 const SUGGESTIONS = [
@@ -28,6 +29,8 @@ interface WineGuideProps {
   placeholder?: string
   // sent along with every question but never shown, like which dish we are eating
   context?: string
+  // hidden gems or classics and sweden or anywhere, the guide searches for that kind of wine
+  choice?: BottleChoice
 }
 
 // the most the backend accepts in one question
@@ -40,6 +43,7 @@ export default function WineGuide({
   suggestions = SUGGESTIONS,
   placeholder = 'A fresh white for a summer evening',
   context,
+  choice,
 }: WineGuideProps) {
   const [turns, setTurns] = useState<Turn[]>([])
   const [text, setText] = useState('')
@@ -63,7 +67,7 @@ export default function WineGuide({
     setError(null)
     try {
       const message = context ? `${trimmed}\n\n${context}`.slice(0, MAX_MESSAGE) : trimmed
-      const answer = await askGuide(message, history)
+      const answer = await askGuide(message, history, choice?.mode, choice?.market)
       setTurns((previous) => [
         ...previous,
         { role: 'guide', text: answer.reply, gems: answer.gems, currency: answer.currency },

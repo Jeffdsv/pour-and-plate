@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import DishArt, { DishArtDefs, KindArt } from './DishArt'
 import BottleFinder from './BottleFinder'
 import SommelierLoading from './SommelierLoading'
+import { rememberedChoice, type BottleChoice } from './bottleChoice'
 import WineGuide from './WineGuide'
 import { explainWineWords } from './wineWords'
 import {
@@ -76,6 +77,8 @@ export default function WinePairingPage() {
   const [colourWines, setColourWines] = useState<Partial<Record<WinePreference, PairingWines>>>({})
   const [colourLoading, setColourLoading] = useState<'look' | 'search' | null>(null)
   const [colourError, setColourError] = useState<string | null>(null)
+  // hidden gems or classics and where to buy, shared by the bottle finder and the sommelier chat
+  const [bottleChoice, setBottleChoice] = useState<BottleChoice>(rememberedChoice)
   // the bottle that was clicked, by its rank
   const [pickedWine, setPickedWine] = useState<number | null>(null)
   const pageRef = useRef<HTMLDivElement>(null)
@@ -378,6 +381,8 @@ export default function WinePairingPage() {
                   kindId={result.kindId}
                   preference={preference}
                   wine={picked}
+                  choice={bottleChoice}
+                  onChoice={setBottleChoice}
                 />
               )}
 
@@ -388,11 +393,12 @@ export default function WinePairingPage() {
                 intro="Ask about these wines, a cheaper option or something completely different."
                 suggestions={['Cheaper options', 'Something red instead', 'One wine for the whole dinner']}
                 placeholder="Is there a cheaper option?"
-                context={`We are eating ${result.kind}${result.dish ? ` (${result.dish})` : ''}. The suggested wines are ${(
-                  shown ?? result
-                ).wines
-                  .map((wine) => wine.style)
-                  .join(', ')}.`}
+                context={
+                  `We are eating ${result.kind}${result.dish ? ` (${result.dish})` : ''}. ` +
+                  `The suggested wines are ${(shown ?? result).wines.map((wine) => wine.style).join(', ')}.` +
+                  (picked ? ` I am looking at ${picked.style}.` : '')
+                }
+                choice={bottleChoice}
               />
 
             </>

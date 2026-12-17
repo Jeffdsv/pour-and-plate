@@ -48,8 +48,19 @@ final class SourceLinks {
         return clean.contains(withoutSlash(url));
     }
 
-    // the same link with or without a slash at the end counts as the same
+    // small differences do not count: big or small letters in the host, a part after #, a slash at the end
     private static String withoutSlash(String url) {
-        return url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
+        String clean = url.strip();
+        int hash = clean.indexOf('#');
+        if (hash >= 0) {
+            clean = clean.substring(0, hash);
+        }
+        if (clean.endsWith("/")) {
+            clean = clean.substring(0, clean.length() - 1);
+        }
+        int path = clean.indexOf('/', "https://".length());
+        return path < 0
+                ? clean.toLowerCase(java.util.Locale.ROOT)
+                : clean.substring(0, path).toLowerCase(java.util.Locale.ROOT) + clean.substring(path);
     }
 }

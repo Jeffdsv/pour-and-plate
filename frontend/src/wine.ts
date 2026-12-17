@@ -100,11 +100,17 @@ export interface GuideResponse {
 }
 
 // asks the ai guide, a failed answer becomes an error with a message the page can show
-export async function askGuide(message: string, history: GuideTurn[]): Promise<GuideResponse> {
+// mode and market are the hidden gems or classics and sweden or anywhere choice, left out means gems anywhere
+export async function askGuide(
+  message: string,
+  history: GuideTurn[],
+  mode?: BottleMode,
+  market?: BottleMarket,
+): Promise<GuideResponse> {
   const response = await apiFetch('/api/wine/guide', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...csrfHeaders() },
-    body: JSON.stringify({ message, history }),
+    body: JSON.stringify({ message, history, mode, market }),
   })
   if (response.status === 429) {
     throw new Error('You have used all of your 40 questions today. Try again tomorrow.')

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, Navigate, Route, Routes, useLocation } from 'react-router'
+import { Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router'
 import { fetchMe, logout } from './auth'
 import { fetchUsers } from './people'
 import type { Person } from './people'
@@ -19,6 +19,14 @@ import TogetherPage from './TogetherPage'
 
 // which map is shown: my own, everyone combined, or one friend by their id, and together if u want to visit same place.
 type View = 'me' | 'everyone' | 'together' | number
+
+// the main parts of the app, shown in the top bar
+const SECTIONS = [
+  { to: '/map', name: 'Places' },
+  { to: '/wine', name: 'Wine' },
+  { to: '/beer', name: 'Beer' },
+  { to: '/stats', name: 'My stats' },
+]
 
 // below this width we count it as a phone
 const PHONE_WIDTH = 768
@@ -40,6 +48,10 @@ function App() {
   // the current address, so the top bar knows if we are on the map
   const location = useLocation()
   const onMap = location.pathname === '/map'
+  // the wine pages are dark red, so the corners around the top bar are dark red too
+  const onWine = location.pathname.startsWith('/wine')
+  // on a phone the section links fold into a small menu
+  const [navOpen, setNavOpen] = useState(false)
 
   // on page load, ask my api if this browser is already logged in through its session cookie
   useEffect(() => {
@@ -99,7 +111,7 @@ function App() {
   }
 
   return (
-    <div className="app">
+    <div className={`app${onWine ? ' app-wine' : ''}`}>
       <header className="top-bar">
         {/* the side panel only exists on the map page */}
         {onMap && (
@@ -108,8 +120,23 @@ function App() {
           </button>
         )}
         {/* the logo always takes you back to the start page */}
-        <Link to="/" className="logo">Pour &amp; Plate</Link>
+        <Link to="/" className="logo">
+          Pour &amp; Plate
+        </Link>
+
+        {/* the main sections, the one you are on is underlined */}
+        <nav className={`top-nav${navOpen ? ' open' : ''}`} aria-label="Sections">
+          {SECTIONS.map((section) => (
+            <NavLink key={section.to} to={section.to} onClick={() => setNavOpen(false)}>
+              {section.name}
+            </NavLink>
+          ))}
+        </nav>
+
         <span className="user-name">{user.displayName}</span>
+        <button className="nav-toggle" onClick={() => setNavOpen(!navOpen)} aria-expanded={navOpen}>
+          Menu
+        </button>
         <button onClick={handleLogout}>Log out</button>
       </header>
 

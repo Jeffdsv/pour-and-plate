@@ -29,8 +29,10 @@ public class WineGuideController {
     private static final Logger log = LoggerFactory.getLogger(WineGuideController.class);
 
     // what the frontend sends, the question and the last messages of the conversation
+    // mode and market are the hidden gems or classics and sweden or anywhere choice, empty means gems anywhere
     public record GuideRequest(@NotBlank @Size(max = 500) String message,
-                               @Size(max = 20) List<@Valid GuideTurn> history) {
+                               @Size(max = 20) List<@Valid GuideTurn> history,
+                               BottleMode mode, BottleMarket market) {
     }
 
     // the guide reply and its labels, in the same format as the gems page
@@ -74,7 +76,9 @@ public class WineGuideController {
 
         GuideAnswer answer;
         try {
-            answer = guide.ask(body.message(), body.history());
+            BottleMode mode = body.mode() == null ? BottleMode.GEMS : body.mode();
+            BottleMarket market = body.market() == null ? BottleMarket.ANY : body.market();
+            answer = guide.ask(body.message(), body.history(), mode, market);
         } catch (AnthropicException e) {
             // the real reason goes to the log, the user gets a short message
             log.warn("AI guide failed: {}", e.getMessage());

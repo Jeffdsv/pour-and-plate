@@ -1,10 +1,8 @@
 package se.svent.tasting.wine;
 
 import com.anthropic.client.AnthropicClient;
-import com.anthropic.models.messages.Message;
 import com.anthropic.models.messages.MessageCreateParams;
 import com.anthropic.models.messages.StructuredMessageCreateParams;
-import com.anthropic.models.messages.TextBlock;
 import com.anthropic.models.messages.WebSearchTool20250305;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -12,7 +10,6 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 // asks haiku which wines go with a dish, in the same two steps as the wine guide, always with sources
 @Service
@@ -74,17 +71,14 @@ public class PairingGuideService {
     public FoundPairing ask(String dish, WinePreference preference) {
         // the same list of our regions as the wine guide uses
         String known = guide.knownRegions();
-        Message research = research(dish, preference, known);
-        Set<String> sources = SourceLinks.cited(research);
+        WebResearch.Result research = research(dish, preference, known);
+        Set<String> sources = research.sources();
 
         // without a single source there is nothing we can trust, so the second call is skipped
         if (sources.isEmpty()) {
             return new FoundPairing(new PairingAnswer(List.of()), sources);
         }
-        String text = research.content().stream()
-                .flatMap(block -> block.text().stream())
-                .map(TextBlock::text)
-                .collect(Collectors.joining());
+        String text = research.text();
         // sometimes the search ends without any text, then there is nothing to format
         if (text.isBlank()) {
             return new FoundPairing(new PairingAnswer(List.of()), sources);
@@ -93,7 +87,7 @@ public class PairingGuideService {
     }
 
     // step 1, haiku searches the trusted sites and answers in plain text
-    private Message research(String dish, WinePreference preference, String known) {
+    private WebResearch.Result research(String dish, WinePreference preference, String known) {
         String colour = switch (preference) {
             case WHITE -> "Only suggest white wines, three different ones.";
             case RED -> "Only suggest red wines, three different ones.";
@@ -106,7 +100,7 @@ public class PairingGuideService {
                 .addTool(WebSearchTool20250305.builder().maxUses(3).allowedDomains(SITES).build())
                 .addUserMessage(dish)
                 .build();
-        return claude.messages().create(params);
+        return WebResearch.run(claude, params);
     }
 
     // step 2, the same answer turned into the pairing form, no web search here

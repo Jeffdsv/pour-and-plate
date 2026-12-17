@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactElement } from 'react'
 import BottleLabel from './BottleLabel'
 import SommelierLoading from './SommelierLoading'
+import { rememberChoice, type BottleChoice } from './bottleChoice'
 import {
   fetchBottles,
   MATCH_LABELS,
@@ -10,14 +11,6 @@ import {
   type PairingWine,
   type WinePreference,
 } from './wine'
-
-// what the user is looking for, remembered in this browser
-interface Choice {
-  mode: BottleMode
-  market: BottleMarket
-}
-
-const CHOICE_KEY = 'pairing-bottle-choice'
 
 // thin gold line icons, drawn in the colour of the text around them
 const GemIcon = () => (
@@ -67,25 +60,9 @@ const MARKETS: Option<BottleMarket>[] = [
   { value: 'ANY', name: 'Anywhere', icon: CompassIcon },
 ]
 
-// the remembered choice, storage can be turned off so a failure just gives the default
-function rememberedChoice(): Choice {
-  try {
-    const saved = JSON.parse(localStorage.getItem(CHOICE_KEY) ?? 'null') as Choice | null
-    if (saved && MODES.some((m) => m.value === saved.mode) && MARKETS.some((m) => m.value === saved.market)) {
-      return saved
-    }
-  } catch {
-    // a broken or blocked storage is the same as no choice
-  }
-  return { mode: 'GEMS', market: 'SE' }
-}
-
-function rememberChoice(choice: Choice) {
-  try {
-    localStorage.setItem(CHOICE_KEY, JSON.stringify(choice))
-  } catch {
-    // nothing to do, the choice still works until the page reloads
-  }
+// the style without the part in brackets, Syrah (cool climate, e.g. France) becomes Syrah
+function shortName(style: string): string {
+  return style.replace(/\s*\(.*\)\s*$/, '')
 }
 
 // one row of two choices, the picked one is gold
@@ -110,16 +87,20 @@ function Choices<T extends string>({ options, value, onPick }: { options: Option
 }
 
 // the clicked wine and real bottles to buy: a free look for every choice, a search only on the gold button
+// the choice lives on the page, so the sommelier chat knows it too
 export default function BottleFinder({
   kindId,
   preference,
   wine,
+  choice,
+  onChoice,
 }: {
   kindId: number
   preference: WinePreference
   wine: PairingWine
+  choice: BottleChoice
+  onChoice: (choice: BottleChoice) => void
 }) {
-  const [choice, setChoice] = useState<Choice>(rememberedChoice)
   // everything looked up so far, by wine and choice, so going back costs nothing
   const [results, setResults] = useState<Record<string, PairingBottles>>({})
   const [searching, setSearching] = useState<string | null>(null)
@@ -151,8 +132,8 @@ export default function BottleFinder({
     }
   }, [looking, key, kindId, preference, wine.rank, choice])
 
-  function pick(next: Choice) {
-    setChoice(next)
+  function pick(next: BottleChoice) {
+    onChoice(next)
     rememberChoice(next)
     setError(null)
   }
@@ -182,7 +163,7 @@ export default function BottleFinder({
         </a>
       )}
 
-      <p className="pairing-finder-question">Would you like tips on {wine.style} bottles to buy?</p>
+      <p className="pairing-finder-question">Would you like tips on {shortName(wine.style)} bottles to buy?</p>
       <Choices options={MODES} value={choice.mode} onPick={(mode) => pick({ ...choice, mode })} />
       <Choices options={MARKETS} value={choice.market} onPick={(market) => pick({ ...choice, market })} />
 

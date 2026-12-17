@@ -5,3 +5,4 @@
 # local values like the subscription id stay on my pc
 *.tfvars
 crash.log
+hs_err_pid*.log

@@ -1,18 +1,14 @@
 package se.svent.tasting.wine;
 
 import com.anthropic.client.AnthropicClient;
-import com.anthropic.models.messages.Message;
 import com.anthropic.models.messages.MessageCreateParams;
 import com.anthropic.models.messages.StructuredMessageCreateParams;
-import com.anthropic.models.messages.TextBlock;
 import com.anthropic.models.messages.WebSearchTool20250305;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 // finds three real bottles for a suggested wine, only from wine critics and only with a link to the review
 @Service
@@ -59,10 +55,9 @@ public class BottleFinderService {
             Write every why in your own words, never copy sentences from the reviews.
             Never mention scores, points or ratings from the reviews.
             Only give a price when the source shows one, otherwise 0.
-            Write every why in your own words, never copy sentences from the reviews.
             The sourceUrl of each bottle must be exactly one of the source links below,
             the one the bottle came from. Leave out a bottle that has no source link.
-            Keep each price in the currency the answer gives, or 0 when the answer gives no price.
+            Keep each price in the currency the answer gives.
 
             Source links:
             %s
@@ -82,17 +77,14 @@ public class BottleFinderService {
 
     // hint is the producers we already have for this wine, empty when we have none
     public FoundBottles find(String style, String dish, BottleMode mode, BottleMarket market, String hint) {
-        Message research = research(style, dish, mode, market, hint);
-        Set<String> sources = SourceLinks.cited(research);
+        WebResearch.Result research = research(style, dish, mode, market, hint);
+        Set<String> sources = research.sources();
 
         // without a single source there is nothing we can trust, so the second call is skipped
         if (sources.isEmpty()) {
             return new FoundBottles(new BottleAnswer(List.of()), sources);
         }
-        String text = research.content().stream()
-                .flatMap(block -> block.text().stream())
-                .map(TextBlock::text)
-                .collect(Collectors.joining());
+        String text = research.text();
         // sometimes the search ends without any text, then there is nothing to format
         if (text.isBlank()) {
             return new FoundBottles(new BottleAnswer(List.of()), sources);
@@ -100,8 +92,8 @@ public class BottleFinderService {
         return new FoundBottles(format(text, sources), sources);
     }
 
-    // step 1, haiku searches the trusted sites and answers in plain text
-    private Message research(String style, String dish, BottleMode mode, BottleMarket market, String hint) {
+    // step 1, haiku searches the trusted sites and answers in plain text, a paused search is continued
+    private WebResearch.Result research(String style, String dish, BottleMode mode, BottleMarket market, String hint) {
         String liked = hint.isBlank() ? "" : "Producers we already like for this wine: " + hint + ".";
         String system = RESEARCH_PROMPT.formatted(
                 mode == BottleMode.GEMS ? GEMS : CLASSICS,
@@ -115,7 +107,7 @@ public class BottleFinderService {
                 .addTool(WebSearchTool20250305.builder().maxUses(3).allowedDomains(TRUSTED_SITES).build())
                 .addUserMessage("Three good bottles of " + style + " to drink with " + dish + ".")
                 .build();
-        return claude.messages().create(params);
+        return WebResearch.run(claude, params);
     }
 
     // step 2, the same answer turned into the bottle form, no web search here

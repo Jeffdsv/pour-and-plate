@@ -1,5 +1,7 @@
 package se.svent.tasting.wine;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,6 +21,8 @@ import java.util.Optional;
 // reads and saves the real bottles for a suggested wine
 @Service
 public class PairingBottleService {
+
+    private static final Logger log = LoggerFactory.getLogger(PairingBottleService.class);
 
     private static final int MAX_BOTTLES = 3;
     // the biggest number that fits in NUMERIC(6, 2)
@@ -108,6 +112,10 @@ public class PairingBottleService {
                 break;
             }
         }
+
+        // one line in the log tells us why a search found nothing, without any texts from the sites
+        log.info("bottle search for {} ({} {}): {} cited links, {} bottles suggested, {} kept",
+                wine.style(), mode, market, found.sources().size(), suggestions.size(), clean.size());
 
         // nothing we can trust, so nothing is saved and the page says so
         if (clean.isEmpty()) {
