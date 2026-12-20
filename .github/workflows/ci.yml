@@ -72,3 +72,54 @@ jobs:
         with:
           name: playwright-results
           path: frontend/test-results
+
+
+  # builds both images and deploys them to azure, only after the tests passed and only on main
+  deploy:
+    needs: [backend, frontend]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # never run two deploys at the same time
+    concurrency: deploy-azure
+    permissions:
+      contents: read
+      packages: write   # push images to ghcr with github's built-in token
+      id-token: write   # lets the run get the oidc token that azure trusts
+    env:
+      REGISTRY: ghcr.io/jeffdsv
+      RESOURCE_GROUP: pour-and-plate
+    steps:
+      - uses: actions/checkout@v5
+
+      # the short commit id becomes the image tag, like a1b2c3d
+      - name: Image tag
+        run: echo "TAG=${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+
+      # the token only lives for this run
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push images
+        env:
+          GOOGLE_KEY: ${{ secrets.GOOGLE_MAPS_KEY }}
+        run: |
+          docker build -t "$REGISTRY/pour-and-plate-backend:$TAG" tasting-service
+          docker build --build-arg VITE_GOOGLE_MAPS_KEY="$GOOGLE_KEY" -t "$REGISTRY/pour-and-plate-frontend:$TAG" frontend
+          docker push "$REGISTRY/pour-and-plate-backend:$TAG"
+          docker push "$REGISTRY/pour-and-plate-frontend:$TAG"
+
+      # oidc login, no password anywhere
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Deploy to Azure Container Apps
+        run: |
+          az extension add --name containerapp --upgrade --only-show-errors
+          az containerapp update --name backend --resource-group "$RESOURCE_GROUP" --image "$REGISTRY/pour-and-plate-backend:$TAG" --output none
+          az containerapp update --name frontend --resource-group "$RESOURCE_GROUP" --image "$REGISTRY/pour-and-plate-frontend:$TAG" --output none
