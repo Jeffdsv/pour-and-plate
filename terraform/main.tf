@@ -190,7 +190,7 @@ resource "azurerm_container_app" "backend" {
   }
 
   lifecycle {
-    # jenkins sets a new image tag on every deploy, terraform must not undo it
+    # github actions sets a new image tag on every deploy, terraform must not undo it
     ignore_changes = [template[0].container[0].image]
   }
 }
@@ -233,7 +233,7 @@ resource "azurerm_container_app" "frontend" {
   }
 
   lifecycle {
-    # jenkins sets a new image tag on every deploy, terraform must not undo it
+    # github actions sets a new image tag on every deploy, terraform must not undo it
     ignore_changes = [template[0].container[0].image]
   }
 }

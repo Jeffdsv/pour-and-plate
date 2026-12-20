@@ -54,12 +54,11 @@ Most apps are pretty bad at finding hidden gems. So the idea is simple: a map th
 - **AI:** Claude Haiku through the official Anthropic Java SDK, with web search and structured JSON output
 - **External APIs:** Frankfurter for daily ECB exchange rates, Google Maps Embed
 - **Containers:** Docker multi stage builds, nginx, Docker Compose
-- **Kubernetes:** Helm chart, Gateway API with Envoy Gateway, StatefulSet for Postgres, health probes
 - **Cloud:** Azure Container Apps (scales to zero), Azure Database for PostgreSQL, GitHub Container Registry, own domain with free managed certificates
 - **Infrastructure as Code:** Terraform with the azurerm provider
 - **Monitoring:** Azure Application Insights with the Java agent
 - **Tests:** JUnit, Mockito and Testcontainers for the backend, coverage with JaCoCo, Playwright browser tests for the frontend
-- **CI/CD:** GitHub Actions runs the tests, lint, build and browser tests on every pull request. Jenkins runs the tests, builds both images tagged with the commit id, pushes them, and deploys to both Azure and my local Kubernetes cluster on every commit to main
+- **CI/CD:** GitHub Actions runs the tests, lint, build and browser tests on every pull request. On every merge to main it also builds both images tagged with the commit id, pushes them and deploys to Azure, logging in with OIDC so no Azure password is stored anywhere
 - **API docs:** OpenAPI with springdoc and Swagger UI
 
 ## Architecture
@@ -75,10 +74,9 @@ flowchart LR
         S -.-> M[Application Insights]
     end
     subgraph Delivery
-        G[GitHub] --> J[Jenkins]
-        J --> R[GitHub Container Registry]
-        J --> A[Azure Container Apps]
-        J --> K[Kubernetes with Helm]
+        G[GitHub] --> GA[GitHub Actions]
+        GA --> R[GitHub Container Registry]
+        GA -- OIDC --> A[Azure Container Apps]
     end
 ```
 
@@ -124,13 +122,14 @@ The places come from two open sources, and neither is perfect on its own. Overtu
 
 Every pull request runs GitHub Actions: the backend tests with a coverage summary, and lint, build and the Playwright browser tests for the frontend. I work on feature branches and merge through pull requests.
 
-Jenkins runs in Docker on my PC and checks GitHub every 5 minutes. On every new commit it:
+On every merge to main, the same workflow continues with a deploy job, only if all tests passed:
 
-1. Runs all backend tests in a Maven container, with Testcontainers starting a real PostgreSQL
-2. Builds the backend and frontend images, tagged with the commit id instead of `latest`, so I always know which code is running where
-3. Pushes them to GitHub Container Registry
-4. Deploys to Azure Container Apps with a service principal that only has access to this resource group
-5. Deploys to my local Kubernetes cluster with `helm upgrade --install`, and fails the build if the new pods never get healthy. If Kubernetes is turned off on my PC, this step is skipped instead of failing
+1. Builds the backend and frontend images, tagged with the commit id instead of `latest`, so I always know which code is running where
+2. Pushes them to GitHub Container Registry with GitHub's built-in token, no personal token needed
+3. Logs in to Azure with OIDC: GitHub gives the run a short-lived signed token, and Azure only trusts tokens from the main branch of this repository
+4. Deploys to Azure Container Apps as a managed identity that may only change the two apps, nothing else
+
+The identity, the trust rule and the role are all in Terraform ([`terraform/github_deploy.tf`](terraform/github_deploy.tf)).
 
 ## Infrastructure as Code
 
@@ -138,7 +137,7 @@ The whole Azure setup is described with Terraform in [`terraform/`](terraform): 
 
 - **Imported, not rebuilt.** Everything was already running, so I used Terraform's import blocks to take it over. The goal was `terraform plan` saying no changes, which proves the code matches what runs in Azure.
 - **Resources point to each other.** The apps use the environment's id, and the backend's database URL comes from the server's address, so Terraform knows what depends on what.
-- **Jenkins and Terraform never fight.** Jenkins sets a new image tag on every deploy, so Terraform ignores the image tag.
+- **The pipeline and Terraform never fight.** GitHub Actions sets a new image tag on every deploy, so Terraform ignores the image tag.
 - **No secrets in Git.** Passwords and keys come from a local `terraform.tfvars`, and the state file stays out of Git.
 
 ## Monitoring
@@ -153,7 +152,7 @@ The application map shows the backend with its three dependencies: PostgreSQL at
 - **A plain average instead of a Bayesian average for Top rated.** A Bayesian average adds made up reviews in the middle, so two people giving a place 1/10 still ended up around 4.6. With a small group of friends that was misleading. Instead a place needs at least 2 real reviews, and the score shown is exactly the one used for the ranking.
 - **Hide instead of delete.** A place that has probably closed is hidden from the map, but kept in the database. My friends' reviews of it are never lost, and it can still be found in search.
 - **No foreign key from reviews to places.** The places are refreshed every month from outside sources, so a place can disappear. A review should never be deleted just because the source data changed.
-- **Gateway API instead of Ingress.** The usual ingress-nginx controller was retired in March 2026, so the Kubernetes setup uses the Gateway API with Envoy Gateway, which is the official successor.
+- **GitHub Actions instead of Jenkins.** Deploys first ran from Jenkins on my PC, so nothing was deployed when the PC was off, and it needed a stored Azure password. Two pipelines also ran the same tests. Now one GitHub Actions workflow tests and deploys, and logs in with OIDC, so there is no Azure password to leak.
 - **Prices stored in euros.** All wine prices are saved in euros and converted to the user's currency when they are shown. A budget in kronor is turned into euros before the database compares it.
 - **Colours on producers, not only on regions.** A region like Swartland makes both red and white, but a producer known for Syrah should not show up when someone picks white.
 - **Sessions in PostgreSQL.** The backend runs as several copies and scales to zero on Azure. Keeping sessions in the database means you stay logged in no matter which copy answers, or if it restarts.
@@ -176,28 +175,6 @@ docker compose --profile app up -d --build
 Open http://localhost:8080 and log in as `svent` with your admin password.
 
 For development, `docker compose up -d` starts only the database. Then run the backend from IntelliJ (port 8081) and the frontend with `npm run dev` in `frontend` (port 5173).
-
-## Run on Kubernetes
-
-Tested with the Kubernetes that comes with Docker Desktop. You also need `helm`.
-
-```
-# build the images, the cluster uses the same local docker
-docker compose --profile app build
-
-# the namespace and the secrets, the passwords never go in a file
-kubectl apply -f k8s/namespace.yaml
-kubectl create secret generic postgres-secret --namespace pour-and-plate --from-literal=POSTGRES_USER=pourplate --from-literal=POSTGRES_PASSWORD=choose-a-password --from-literal=POSTGRES_DB=tasting
-kubectl create secret generic backend-secret --namespace pour-and-plate --from-literal=SPRING_DATASOURCE_PASSWORD=choose-a-password --from-literal=ADMIN_PASSWORD=choose-a-password
-
-# envoy gateway, once per cluster
-kubectl apply --server-side -f https://github.com/envoyproxy/gateway/releases/download/v1.7.5/install.yaml
-
-# the whole app
-helm install pour-and-plate helm/pour-and-plate --namespace pour-and-plate
-```
-
-Open http://localhost. Both passwords in `SPRING_DATASOURCE_PASSWORD` and `POSTGRES_PASSWORD` must be the same.
 
 ## API
 
