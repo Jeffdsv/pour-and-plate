@@ -1,89 +1,21 @@
-import { useEffect, useState, type ReactElement } from 'react'
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router'
+import { useLoggedIn } from './session'
 import BottleLabel from './BottleLabel'
+import ChoicePicker from './ChoicePicker'
 import SommelierLoading from './SommelierLoading'
 import { rememberChoice, type BottleChoice } from './bottleChoice'
 import {
   fetchBottles,
   MATCH_LABELS,
-  type BottleMarket,
-  type BottleMode,
   type PairingBottles,
   type PairingWine,
   type WinePreference,
 } from './wine'
 
-// thin gold line icons, drawn in the colour of the text around them
-const GemIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M6 4 H18 L22 9 L12 21 L2 9 Z" />
-    <path d="M2 9 H22 M9 4 L7 9 L12 21 L17 9 L15 4" />
-  </svg>
-)
-
-const MedalIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <circle cx="12" cy="9" r="6" />
-    <circle cx="12" cy="9" r="3.5" />
-    <path d="M8 14 L6 22 L9 20 L11 22 L12 15 M16 14 L18 22 L15 20 L13 22 L12 15" />
-  </svg>
-)
-
-const FlagIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <rect x="2" y="5" width="20" height="14" rx="1" />
-    <path d="M2 12 H22 M9 5 V19" />
-  </svg>
-)
-
-const CompassIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <circle cx="12" cy="12" r="9" />
-    <path d="M12 5 L14 12 L12 19 L10 12 Z" />
-    <path d="M5 12 L12 10 L19 12 L12 14 Z" />
-  </svg>
-)
-
-interface Option<T> {
-  value: T
-  name: string
-  hint?: string
-  icon: () => ReactElement
-}
-
-const MODES: Option<BottleMode>[] = [
-  { value: 'GEMS', name: 'Hidden gems', hint: 'Small estates, great value', icon: GemIcon },
-  { value: 'CLASSICS', name: 'Classics', hint: 'Fair prices for great rated wines', icon: MedalIcon },
-]
-
-const MARKETS: Option<BottleMarket>[] = [
-  { value: 'SE', name: 'In Sweden', icon: FlagIcon },
-  { value: 'ANY', name: 'Anywhere', icon: CompassIcon },
-]
-
 // the style without the part in brackets, Syrah (cool climate, e.g. France) becomes Syrah
 function shortName(style: string): string {
   return style.replace(/\s*\(.*\)\s*$/, '')
-}
-
-// one row of two choices, the picked one is gold
-function Choices<T extends string>({ options, value, onPick }: { options: Option<T>[]; value: T; onPick: (v: T) => void }) {
-  return (
-    <div className="pairing-options">
-      {options.map((option) => (
-        <button
-          key={option.value}
-          className={`pairing-option${value === option.value ? ' on' : ''}`}
-          onClick={() => onPick(option.value)}
-        >
-          <option.icon />
-          <span>
-            <span className="pairing-option-name">{option.name}</span>
-            {option.hint && <span className="pairing-option-hint">{option.hint}</span>}
-          </span>
-        </button>
-      ))}
-    </div>
-  )
 }
 
 // the clicked wine and real bottles to buy: a free look for every choice, a search only on the gold button
@@ -101,6 +33,8 @@ export default function BottleFinder({
   choice: BottleChoice
   onChoice: (choice: BottleChoice) => void
 }) {
+  // a visitor can look at saved bottles, a new search needs an account
+  const loggedIn = useLoggedIn()
   // everything looked up so far, by wine and choice, so going back costs nothing
   const [results, setResults] = useState<Record<string, PairingBottles>>({})
   const [searching, setSearching] = useState<string | null>(null)
@@ -164,17 +98,24 @@ export default function BottleFinder({
       )}
 
       <p className="pairing-finder-question">Would you like tips on {shortName(wine.style)} bottles to buy?</p>
-      <Choices options={MODES} value={choice.mode} onPick={(mode) => pick({ ...choice, mode })} />
-      <Choices options={MARKETS} value={choice.market} onPick={(market) => pick({ ...choice, market })} />
+      <ChoicePicker choice={choice} onChoice={pick} />
 
       {looking && <p className="pairing-wait">Looking in the cellar...</p>}
 
       {result && !result.searched && searching !== key && (
         <div className="pairing-search">
-          <button className="pairing-go" onClick={pour}>
-            Pour me three
-          </button>
-          <span className="pairing-cost">uses 1 of 40 today</span>
+          {loggedIn ? (
+            <>
+              <button className="pairing-go" onClick={pour}>
+                Pour me three
+              </button>
+              <span className="pairing-cost">uses 1 of 5 today</span>
+            </>
+          ) : (
+            <Link to="/login" className="pairing-go">
+              Log in to ask the sommelier
+            </Link>
+          )}
         </div>
       )}
 
@@ -192,7 +133,8 @@ export default function BottleFinder({
             ))}
           </div>
           <p className="pairing-disclaimer">
-            Picked by our AI sommelier from published wine reviews. Prices change, so check the label before you buy.
+            Picked by our AI sommelier from published wine reviews. It can make mistakes and prices change, so
+            check the linked review before you buy.
           </p>
         </>
       )}

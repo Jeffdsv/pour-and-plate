@@ -16,12 +16,14 @@ import WineGemsPage from './WineGemsPage'
 import WinePairingPage from './WinePairingPage'
 import StatsPage from './StatsPage'
 import TogetherPage from './TogetherPage'
+import { LoggedInContext } from './session'
 
 // which map is shown: my own, everyone combined, or one friend by their id, and together if u want to visit same place.
 type View = 'me' | 'everyone' | 'together' | number
 
 // the main parts of the app, shown in the top bar, my profile only when logged in
 const SECTIONS = [
+  { to: '/', name: 'Home' },
   { to: '/map', name: 'Places' },
   { to: '/wine', name: 'Wine' },
   { to: '/beer', name: 'Beer' },
@@ -133,7 +135,8 @@ function App() {
         {/* the main sections, the one you are on is underlined */}
         <nav className={`top-nav${navOpen ? ' open' : ''}`} aria-label="Sections">
           {(user ? [...SECTIONS, PROFILE] : SECTIONS).map((section) => (
-            <NavLink key={section.to} to={section.to} onClick={() => setNavOpen(false)}>
+            // end makes home only underlined on the start page, not on every page
+            <NavLink key={section.to} to={section.to} end={section.to === '/'} onClick={() => setNavOpen(false)}>
               {section.name}
             </NavLink>
           ))}
@@ -153,58 +156,64 @@ function App() {
         )}
       </header>
 
-      <Routes>
-        <Route path="/" element={<HomePage loggedIn={user !== null} />} />
-        <Route path="/login" element={user ? <Navigate to="/" replace /> : <LoginPage onLoggedIn={handleLoggedIn} />} />
+      {/* every page can ask if someone is logged in */}
+      <LoggedInContext.Provider value={user !== null}>
+        <Routes>
+          <Route path="/" element={<HomePage loggedIn={user !== null} />} />
+          <Route
+            path="/login"
+            element={user ? <Navigate to="/" replace /> : <LoginPage onLoggedIn={handleLoggedIn} />}
+          />
 
-        <Route
-          path="/map"
-          element={
-            <div className="main">
-              {/* the panel with my map and friends maps is only for logged in users */}
-              {user && (
-                <SidePanel
-                  me={user}
-                  people={people}
-                  view={view}
-                  open={panelOpen}
-                  onSelect={handleSelect}
-                  onClose={() => setPanelOpen(false)}
-                />
-              )}
+          <Route
+            path="/map"
+            element={
+              <div className="main">
+                {/* the panel with my map and friends maps is only for logged in users */}
+                {user && (
+                  <SidePanel
+                    me={user}
+                    people={people}
+                    view={view}
+                    open={panelOpen}
+                    onSelect={handleSelect}
+                    onClose={() => setPanelOpen(false)}
+                  />
+                )}
 
-              {/* everyone and go together get their own pages, my map and friends maps share MapPage */}
-              {/* the key has the user in it, so logging out starts a fresh map without my saved pins */}
-              {view === 'everyone' ? (
-                <EveryonePage />
-              ) : view === 'together' ? (
-                <TogetherPage />
-              ) : (
-                <MapPage
-                  key={`${user?.id ?? 'visitor'}-${String(view)}`}
-                  viewUserId={view === 'me' ? null : view}
-                  visitor={user === null}
-                />
-              )}
-            </div>
-          }
-        />
+                {/* everyone and go together get their own pages, my map and friends maps share MapPage */}
+                {/* the key has the user in it, so logging out starts a fresh map without my saved pins */}
+                {view === 'everyone' ? (
+                  <EveryonePage />
+                ) : view === 'together' ? (
+                  <TogetherPage />
+                ) : (
+                  <MapPage
+                    key={`${user?.id ?? 'visitor'}-${String(view)}`}
+                    viewUserId={view === 'me' ? null : view}
+                    visitor={user === null}
+                  />
+                )}
+              </div>
+            }
+          />
 
-        <Route path="/wine" element={<WineHubPage />} />
-        <Route path="/wine/gems" element={<WineGemsPage />} />
-        <Route path="/wine/pairing" element={<WinePairingPage />} />
+          <Route path="/wine" element={<WineHubPage />} />
+          <Route path="/wine/gems" element={<WineGemsPage />} />
+          <Route path="/wine/pairing" element={<WinePairingPage />} />
 
-        <Route
-          path="/beer"
-          element={<ComingSoonPage icon="🍺" title="Beer" text="Tips, beer styles and my own brewing notes." />}
-        />
-        
-        {/* my profile needs an account, a visitor is sent to log in */}
-        <Route path="/stats" element={user ? <StatsPage /> : <Navigate to="/login" replace />} />
+          <Route
+            path="/beer"
+            element={<ComingSoonPage icon="🍺" title="Beer" text="Tips, beer styles and my own brewing notes." />}
+          />
 
-        {/* any other address goes back to the start page */}
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+          {/* my profile needs an account, a visitor is sent to log in */}
+          <Route path="/stats" element={user ? <StatsPage /> : <Navigate to="/login" replace />} />
+
+          {/* any other address goes back to the start page */}
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </LoggedInContext.Provider>
     </div>
   )
 }

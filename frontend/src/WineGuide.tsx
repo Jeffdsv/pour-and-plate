@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
+import { useLoggedIn } from './session'
 import GemLabel from './GemLabel'
 import { askGuide, type Currency, type GemRegion, type GuideTurn } from './wine'
 import SommelierLoading from './SommelierLoading'
@@ -45,6 +47,8 @@ export default function WineGuide({
   context,
   choice,
 }: WineGuideProps) {
+  // only a logged in user can ask, every question costs money
+  const loggedIn = useLoggedIn()
   const [turns, setTurns] = useState<Turn[]>([])
   const [text, setText] = useState('')
   const [sending, setSending] = useState(false)
@@ -100,7 +104,7 @@ export default function WineGuide({
         <p>{intro}</p>
       </div>
 
-      {turns.length === 0 && (
+      {loggedIn && turns.length === 0 && (
         <div className="wine-chips">
           {suggestions.map((suggestion) => (
             <button key={suggestion} type="button" className="wine-chip" onClick={() => send(suggestion)}>
@@ -126,7 +130,11 @@ export default function WineGuide({
           ))}
           {sending && (
             <SommelierLoading
-              lines={['The sommelier is looking through the cellar...', 'Reading the wine reviews...', 'Writing your answer...']}
+              lines={[
+                'The sommelier is looking through the cellar...',
+                'Reading the wine reviews...',
+                'Writing your answer...',
+              ]}
             />
           )}
         </div>
@@ -134,19 +142,31 @@ export default function WineGuide({
 
       {error && <p className="wine-guide-error">{error}</p>}
 
-      <form className="wine-ask" onSubmit={submit}>
-        <input
-          type="text"
-          maxLength={500}
-          placeholder={placeholder}
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-          aria-label="Ask the wine guide"
-        />
-        <button type="submit" className="wine-apply" disabled={sending}>
-          Ask
-        </button>
-      </form>
+      {/* a visitor gets a way to log in instead of the question box */}
+      {!loggedIn && (
+        <Link to="/login" className="pairing-go wine-guide-login">
+          Log in to ask the sommelier
+        </Link>
+      )}
+
+      {loggedIn && (
+        <form className="wine-ask" onSubmit={submit}>
+          <input
+            type="text"
+            maxLength={500}
+            placeholder={placeholder}
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            aria-label="Ask the wine guide"
+          />
+          <button type="submit" className="wine-apply" disabled={sending}>
+            Ask
+          </button>
+        </form>
+      )}
+      <p className="wine-guide-disclaimer">
+        Suggestions from our AI sommelier can contain mistakes. Always check the linked source before you buy.
+      </p>
       <div ref={endRef} />
     </section>
   )

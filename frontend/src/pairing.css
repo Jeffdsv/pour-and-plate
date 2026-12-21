@@ -427,53 +427,6 @@
   color: #fff;
 }
 
-/* a row of two small choices with a line icon each, the picked one is gold */
-.pairing-options {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px 28px;
-  margin-bottom: 10px;
-}
-
-.pairing-option {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 0;
-  border: none;
-  background: none;
-  color: rgba(255, 255, 255, 0.5);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: color 0.2s;
-}
-
-.pairing-option svg {
-  width: 32px;
-  height: 32px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.2;
-}
-
-.pairing-option.on {
-  color: var(--gold);
-}
-
-.pairing-option-name {
-  display: block;
-  font-family: "Playfair Display", Georgia, serif;
-  font-size: 1.4rem;
-}
-
-.pairing-option-hint {
-  display: block;
-  font-size: 1rem;
-  opacity: 0.8;
-}
-
 .pairing-cost {
   display: block;
   margin-top: 6px;
@@ -497,6 +450,29 @@
 
 .pairing-go:hover {
   filter: brightness(1.08);
+}
+
+/* the gold button is sometimes a log in link for a visitor */
+a.pairing-go {
+  display: inline-block;
+  text-decoration: none;
+}
+
+/* the log in link in the own dish field, in the same place as the button */
+.pairing-login {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  bottom: 6px;
+  display: flex;
+  align-items: center;
+  padding: 0 22px;
+  border-radius: 999px;
+  background: var(--gold);
+  color: #3a0c18;
+  font-weight: 700;
+  font-size: 1.05rem;
+  text-decoration: none;
 }
 
 /* shown when nothing is saved yet, the only way to start a search */

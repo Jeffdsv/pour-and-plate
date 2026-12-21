@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 
 import { Link } from 'react-router'
 import DishArt, { DishArtDefs, KindArt } from './DishArt'
 import BottleFinder from './BottleFinder'
+import { useLoggedIn } from './session'
 import SommelierLoading from './SommelierLoading'
 import { rememberedChoice, type BottleChoice } from './bottleChoice'
 import WineGuide from './WineGuide'
@@ -63,6 +64,8 @@ interface Ring {
 
 // the food and wine page: pick a dish and a kind, or type your own dish, and get three wines
 export default function WinePairingPage() {
+  // a visitor can look at saved wines, a new ai search needs an account
+  const loggedIn = useLoggedIn()
   const [dishes, setDishes] = useState<PairingDish[]>([])
   const [openDish, setOpenDish] = useState<number | null>(null)
   const [pickedKind, setPickedKind] = useState<number | null>(null)
@@ -153,6 +156,10 @@ export default function WinePairingPage() {
 
   async function ask(event: FormEvent) {
     event.preventDefault()
+    // a visitor sees a log in link instead, pressing enter does nothing
+    if (!loggedIn) {
+      return
+    }
     const dish = text.trim()
     if (dish === '' || loading !== null) {
       return
@@ -278,9 +285,15 @@ export default function WinePairingPage() {
           placeholder="Or type your own dish, like lamb tagine"
           aria-label="Your own dish"
         />
-        <button type="submit" disabled={loading !== null || text.trim() === ''}>
-          Find wine
-        </button>
+        {loggedIn ? (
+          <button type="submit" disabled={loading !== null || text.trim() === ''}>
+            Find wine
+          </button>
+        ) : (
+          <Link to="/login" className="pairing-login">
+            Log in to ask
+          </Link>
+        )}
       </form>
       {loading === 'ask' && (
         <SommelierLoading
@@ -349,10 +362,18 @@ export default function WinePairingPage() {
                   {preference !== 'SUGGESTED' && shown && shown.wines.length === 0 && colourLoading === null && !colourError && (
                     <div className="pairing-search">
                       <p>No {colourName} saved for this dish yet.</p>
-                      <button className="pairing-go" onClick={() => result.kindId !== null && loadColour(result.kindId, preference, true)}>
-                        Find three {colourName}
-                      </button>
-                      <span className="pairing-cost">uses 1 of 40 today</span>
+                      {loggedIn ? (
+                        <>
+                          <button className="pairing-go" onClick={() => result.kindId !== null && loadColour(result.kindId, preference, true)}>
+                            Find three {colourName}
+                          </button>
+                          <span className="pairing-cost">uses 1 of 5 today</span>
+                        </>
+                      ) : (
+                        <Link to="/login" className="pairing-go">
+                          Log in to ask the sommelier
+                        </Link>
+                      )}
                     </div>
                   )}
                   {colourError && <p className="pairing-error">{colourError}</p>}
@@ -372,6 +393,9 @@ export default function WinePairingPage() {
               )}
               {shown && shown.wines.length > 0 && pickedWine === null && (
                 <p className="pairing-hint">Click a bottle to see good ones to buy.</p>
+              )}
+              {shown && shown.wines.length > 0 && (
+                <p className="pairing-disclaimer">Suggestions from our AI sommelier can contain mistakes. Always check the linked source before you buy.</p>
               )}
 
               {/* the clicked wine and its real bottles, right under the bottles */}

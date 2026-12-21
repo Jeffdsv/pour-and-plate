@@ -3,15 +3,9 @@ import { Link } from 'react-router'
 import GemLabel from './GemLabel'
 import WineGuide from './WineGuide'
 import ChoicePicker from './ChoicePicker'
+import { useLoggedIn } from './session'
 import { rememberChoice, rememberedChoice, type BottleChoice } from './bottleChoice'
-import {
-  CURRENCIES,
-  fetchGems,
-  updateCurrency,
-  type Currency,
-  type GemRegion,
-  type WineColour,
-} from './wine'
+import { CURRENCIES, fetchGems, updateCurrency, type Currency, type GemRegion, type WineColour } from './wine'
 import './wine.css'
 
 // the bottles in the rack, tint is the colour of the glass
@@ -40,9 +34,7 @@ const SWEET_SPOT: Record<Currency, [number, number]> = {
 // entry wines from top estates and my own gems win a tie
 function rank(gem: GemRegion, currency: Currency): number {
   const [low, high] = SWEET_SPOT[currency]
-  const prices = gem.producers
-    .map((producer) => producer.priceMin)
-    .filter((price): price is number => price !== null)
+  const prices = gem.producers.map((producer) => producer.priceMin).filter((price): price is number => price !== null)
 
   let score = 0
   if (prices.length === 0) {
@@ -59,6 +51,8 @@ function rank(gem: GemRegion, currency: Currency): number {
 
 // the gems page: pick a bottle, get three picks, see all if you want
 export default function WineGemsPage() {
+  // the currency is saved on the account, so a visitor always sees kronor
+  const loggedIn = useLoggedIn()
   const [colour, setColour] = useState<WineColour | null>(null)
   const [gems, setGems] = useState<GemRegion[]>([])
   const [currency, setCurrency] = useState<Currency>('SEK')
@@ -140,13 +134,15 @@ export default function WineGemsPage() {
   }, [gems])
 
   const picked = BOTTLES.find((bottle) => bottle.colour === colour)
-    const sorted = [...gems].sort((a, b) => rank(b, currency) - rank(a, currency))
+  const sorted = [...gems].sort((a, b) => rank(b, currency) - rank(a, currency))
   const shown = showAll ? sorted : sorted.slice(0, PICKS)
   const colourName = picked?.label.toLowerCase()
 
   return (
     <div className="wine wine-hub wine-gems">
-      <Link to="/wine" className="wine-back">← Wine</Link>
+      <Link to="/wine" className="wine-back">
+        ← Wine
+      </Link>
 
       <div className="wine-hub-hero">
         <h1 className="wine-hub-title">
@@ -185,16 +181,18 @@ export default function WineGemsPage() {
                 onChange={(event) => setBudget(event.target.value)}
               />
             </label>
-            <label className="wine-field">
-              <span>Currency</span>
-              <select value={currency} onChange={(event) => changeCurrency(event.target.value as Currency)}>
-                {CURRENCIES.map((code) => (
-                  <option key={code} value={code}>
-                    {code}
-                  </option>
-                ))}
-              </select>
-            </label>
+            {loggedIn && (
+              <label className="wine-field">
+                <span>Currency</span>
+                <select value={currency} onChange={(event) => changeCurrency(event.target.value as Currency)}>
+                  {CURRENCIES.map((code) => (
+                    <option key={code} value={code}>
+                      {code}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <ChoicePicker
               compact
               choice={choice}

@@ -653,6 +653,19 @@
   color: #f3b8b8;
 }
 
+/* the log in link instead of the question field for a visitor */
+.wine-guide-login {
+  margin-top: 14px;
+}
+
+/* the small note that the ai can be wrong */
+.wine-guide-disclaimer {
+  margin: 14px 0 0;
+  font-size: 0.95rem;
+  font-style: italic;
+  opacity: 0.7;
+}
+
 /* the question field and its button */
 .wine-ask {
   display: flex;
