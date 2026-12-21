@@ -34,7 +34,10 @@ public class WineGemController {
         if (maxPrice != null && maxPrice.signum() <= 0) {
             throw new IllegalArgumentException("maxPrice must be more than 0");
         }
-        CurrencyCode currency = users.findByUsername(authentication.getName())
+        // a visitor without an account sees prices in swedish kronor
+        CurrencyCode currency = authentication == null
+                ? CurrencyCode.SEK
+                : users.findByUsername(authentication.getName())
                 .map(AppUser::getCurrency)
                 .orElseThrow(() -> new IllegalStateException("logged in user not found"));
         return gems.find(colour, country, grape, maxPrice, currency);

@@ -19,7 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 // checks that the guide stops at 40 questions a day and that users have their own counts
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = "app.admin.password=test-password")
+        properties = {"app.admin.password=test-password", "app.ai.daily-limit=5"})
 @Import(TestcontainersConfiguration.class)
 class GuideLimitServiceTest {
 
@@ -40,12 +40,12 @@ class GuideLimitServiceTest {
         svent = users.findByUsername("svent").orElseThrow().getId();
     }
 
-    // question 40 is allowed, question 41 is refused
+    // question 5 is allowed, question 6 is refused
     @Test
     void stopsAtTheDailyLimit() {
-        // pretend svent already asked 39 questions today
+        // pretend svent already asked 4 questions today
         LocalDate today = LocalDate.now(ZoneId.of("Europe/Stockholm"));
-        jdbc.update("INSERT INTO ai_guide_usage (user_id, day, questions) VALUES (?, ?, 39)", svent, today);
+        jdbc.update("INSERT INTO ai_guide_usage (user_id, day, questions) VALUES (?, ?, 4)", svent, today);
 
         assertThat(limits.tryUse(svent)).isTrue();
         assertThat(limits.tryUse(svent)).isFalse();

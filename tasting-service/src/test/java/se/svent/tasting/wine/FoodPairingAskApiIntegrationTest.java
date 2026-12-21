@@ -147,16 +147,23 @@ class FoodPairingAskApiIntegrationTest {
     // at the daily limit the answer is 429 and the sommelier is never asked
     @Test
     void limitReached_returns429() throws Exception {
+        // the admin has no limit, so svent is a normal friend in this test
+        jdbc.update("UPDATE app_user SET role = 'FRIEND' WHERE username = 'svent'");
         LocalDate today = LocalDate.now(ZoneId.of("Europe/Stockholm"));
         jdbc.update("""
                 INSERT INTO ai_guide_usage (user_id, day, questions)
                 SELECT id, ?, 40 FROM app_user WHERE username = 'svent'
                 """, today);
 
-        HttpResponse<String> response = ask("Lamb tagine");
+        try {
+            HttpResponse<String> response = ask("Lamb tagine");
 
-        assertThat(response.statusCode()).isEqualTo(429);
-        verify(sommelier, never()).ask(anyString(), any());
+            assertThat(response.statusCode()).isEqualTo(429);
+            verify(sommelier, never()).ask(anyString(), any());
+        } finally {
+            // the other tests need svent as admin again
+            jdbc.update("UPDATE app_user SET role = 'ADMIN' WHERE username = 'svent'");
+        }
     }
 
     // when claude fails the user gets 503 instead of a crash

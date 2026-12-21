@@ -33,6 +33,12 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/invites").hasRole("ADMIN")
                         // the admin pages, like approving places the ai found
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                        // everyone can look around without an account: the map, the wine pages and the lists
+                        // saving, friends and new ai searches still need a login, the controllers check that
+                        .requestMatchers(HttpMethod.GET, "/api/places/**", "/api/wine/gems",
+                                "/api/wine/pairing/**", "/api/collections/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/wine/pairing/colour",
+                                "/api/wine/pairing/bottles").permitAll()
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().denyAll())
 

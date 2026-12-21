@@ -1,8 +1,9 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { login } from './auth'
 import type { User } from './types'
 
-// the first page you see when nobody is logged in
+// the login page, a visitor comes here from the log in button in the top bar
 export default function LoginPage({ onLoggedIn }: { onLoggedIn: (user: User) => void }) {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
@@ -46,6 +47,11 @@ export default function LoginPage({ onLoggedIn }: { onLoggedIn: (user: User) => 
         <button type="submit">Log in</button>
 
         {error && <p className="error">{error}</p>}
+
+        {/* a visitor can go back and keep looking around without an account */}
+        <Link to="/" className="login-back">
+          ← Back to Pour &amp; Plate
+        </Link>
       </form>
     </div>
   )

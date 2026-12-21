@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router'
 import type { Place } from './places'
 import type { Restaurant, RestaurantStatus } from './types'
 import { saveRestaurant } from './restaurants'
@@ -8,13 +9,16 @@ import GoogleBox from './GoogleBox'
 
 // what you see when you click a red pin
 // first two buttons, and if you pick visited you get the rating form
+// a visitor without an account sees a log in link instead of the buttons
 export default function PlacePopup({
   place,
+  visitor,
   onSaved,
   onClose,
   onResize,
 }: {
   place: Place
+  visitor: boolean
   onSaved: (r: Restaurant) => void
   onClose: () => void
   onResize: () => void
@@ -64,7 +68,11 @@ export default function PlacePopup({
       <WebsiteLink url={place.website} />
        <GoogleBox name={place.name} address={place.address} city={place.city} onResize={onResize} />
 
-      {rating ? (
+      {visitor ? (
+        <Link to="/login" className="pill primary popup-login">
+          Log in to save this place
+        </Link>
+      ) : rating ? (
         <RatingForm
           initial={{ food: 5, atmosphere: 5, value: 5, notes: '' }}
           onSave={(r) => save('VISITED', r)}

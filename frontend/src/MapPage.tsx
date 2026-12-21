@@ -142,7 +142,8 @@ function TopBanner({ top }: { top: TopPlace }) {
 }
 
 // shows my map, or a friends map read only when viewUserId is set
-function MapPage({ viewUserId }: { viewUserId: number | null }) {
+// a visitor without an account sees all places but has nothing saved and cannot save
+function MapPage({ viewUserId, visitor }: { viewUserId: number | null; visitor: boolean }) {
   // the saved restaurants shown on the map, mine or a friends
   const [restaurants, setRestaurants] = useState<Restaurant[]>([])
 
@@ -152,8 +153,8 @@ function MapPage({ viewUserId }: { viewUserId: number | null }) {
   // the visible area, VisibleAreaWatcher sets it every time the map stops moving
   const [bounds, setBounds] = useState<Bounds | null>(null)
 
-  // which kinds of places to show, none from the start so the map is clean until you pick something
-  const [kinds, setKinds] = useState<PlaceKind[]>([])
+  // which kinds of places to show, restaurants from the start so the map never looks empty
+  const [kinds, setKinds] = useState<PlaceKind[]>(['RESTAURANT'])
 
   // the three buttons left of the search, top rated starts off, my own pins start on
   const [showTopRated, setShowTopRated] = useState(false)
@@ -212,11 +213,15 @@ function MapPage({ viewUserId }: { viewUserId: number | null }) {
 
   // loads my restaurants, or a friends restaurants when looking at their map
   useEffect(() => {
+    // a visitor has no saved places to load
+    if (visitor) {
+      return
+    }
     const load = viewUserId === null ? fetchRestaurants() : fetchRestaurantsOf(viewUserId)
     load
       .then(setRestaurants)
       .catch((error) => console.error('could not load restaurants', error))
-  }, [viewUserId])
+  }, [viewUserId, visitor])
 
   // load places again when the map moves or the filter changes
   useEffect(() => {
@@ -394,14 +399,17 @@ function MapPage({ viewUserId }: { viewUserId: number | null }) {
           {/* on a computer: the three buttons, search and near me, the kind pills under them */}
           {/* on a phone the css hides the buttons and pills, and shows the filter button instead */}
           <div className="map-top-row">
-            <LayerToggles
-              topRated={showTopRated}
-              visited={showVisited}
-              want={showWant}
-              onTopRatedChange={handleTopRated}
-              onVisitedChange={handleVisited}
-              onWantChange={handleWant}
-            />
+            {/* top rated and my own pins only mean something with an account */}
+            {!visitor && (
+              <LayerToggles
+                topRated={showTopRated}
+                visited={showVisited}
+                want={showWant}
+                onTopRatedChange={handleTopRated}
+                onVisitedChange={handleVisited}
+                onWantChange={handleWant}
+              />
+            )}
             <SearchBox onPick={handlePick} />
 
             {/* opens the filter panel on a phone, the number shows how many things are on */}
@@ -423,12 +431,18 @@ function MapPage({ viewUserId }: { viewUserId: number | null }) {
             <NearMe onLocated={handleLocated} />
           </div>
           <KindFilter selected={kinds} onChange={setKinds} />
+
+          {/* every kind is off, so tell the user how to get places back */}
+          {kinds.length === 0 && !showTopRated && (
+            <p className="map-hint">Pick restaurants, cafés, wine, beer or bars to see places</p>
+          )}
         </div>
       )}
 
       {/* the filter panel from the bottom, only reachable on a phone because the button is hidden on a computer */}
       {!readOnly && filtersOpen && (
         <FilterSheet
+          visitor={visitor}
           kinds={kinds}
           onKindsChange={setKinds}
           topRated={showTopRated}
@@ -537,6 +551,7 @@ function MapPage({ viewUserId }: { viewUserId: number | null }) {
             <PlacePopup
               key={selectedPlace.id}
               place={selectedPlace}
+              visitor={visitor}
               onSaved={handleSaved}
               onClose={closePopups}
               onResize={refreshPopup}

@@ -32,40 +32,67 @@ const DOORS = [
 
 // the boxes beside the big story, each one becomes its own page later
 const BOXES = [
-  { name: 'New restaurants', text: 'Opened lately near you', colour: 'var(--places-light)' },
-  { name: 'Best lunch in Stockholm', text: 'Our picks', colour: 'var(--wine-light)' },
-  { name: 'Michelin in Sweden', text: 'Stars and Bib Gourmand', colour: 'var(--beer-light)' },
+  {
+    name: 'New restaurants',
+    text: 'Opened lately near you',
+    colour: 'var(--places-light)',
+  },
+  {
+    name: 'Best lunch in Stockholm',
+    text: 'Our picks',
+    colour: 'var(--wine-light)',
+  },
+  {
+    name: 'Michelin in Sweden',
+    text: 'Stars and Bib Gourmand',
+    colour: 'var(--beer-light)',
+  },
 ]
 
 // a date like 15 Dec
 function shortDate(date: string): string {
-  return new Date(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+  return new Date(date).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+  })
 }
 
 // the start page: three doors, the big story with boxes, the latest news and what friends did lately
-export default function HomePage() {
+export default function HomePage({ loggedIn }: { loggedIn: boolean }) {
   const news: NewsItem[] = SAMPLE_NEWS
   const [activity, setActivity] = useState<FriendActivity[]>([])
 
+  // only a logged in user has friends to show
   useEffect(() => {
+    if (!loggedIn) {
+      return
+    }
     fetchActivity()
       .then((rows) => setActivity(rows.slice(0, 5)))
       .catch(() => setActivity([]))
-  }, [])
+  }, [loggedIn])
 
   const [top, ...latest] = news
 
   return (
     <div className="home">
-      {/* the three doors fill the whole width */}
+      {/* the three doors, as wide as the content under them */}
       <nav className="home-doors" aria-label="Parts of the app">
         {DOORS.map((door) => (
           <Link
             key={door.to}
             to={door.to}
             className="home-door"
-            style={{ '--door': door.colour, '--photo': `url(${door.photo})` } as CSSProperties}
+            style={
+              {
+                '--door': door.colour,
+                '--photo': `url(${door.photo})`,
+              } as CSSProperties
+            }
           >
+            <span className="home-door-arrow" aria-hidden="true">
+              →
+            </span>
             <span className="home-door-name">{door.name}</span>
             <span className="home-door-text">{door.text}</span>
           </Link>
@@ -110,22 +137,24 @@ export default function HomePage() {
           <p className="home-news-note">Example headlines until the news feed is connected.</p>
         </section>
 
-        {/* what my friends did lately */}
-        <section className="home-friends">
-          <h2>Friends lately</h2>
-          {activity.length === 0 && <p className="home-empty">Nothing from your friends yet.</p>}
-          {activity.map((row) => (
-            <p key={`${row.id}-${row.displayName}`} className="home-activity">
-              <span className="home-avatar">{row.displayName.charAt(0).toUpperCase()}</span>
-              <span>
-                <b>{row.displayName}</b>{' '}
-                {row.status === 'VISITED'
-                  ? `rated ${row.name}${row.score !== null ? ` ${row.score}/10` : ''}`
-                  : `wants to go to ${row.name}`}
-              </span>
-            </p>
-          ))}
-        </section>
+        {/* what my friends did lately, only when logged in */}
+        {loggedIn && (
+          <section className="home-friends">
+            <h2>Friends lately</h2>
+            {activity.length === 0 && <p className="home-empty">Nothing from your friends yet.</p>}
+            {activity.map((row) => (
+              <p key={`${row.id}-${row.displayName}`} className="home-activity">
+                <span className="home-avatar">{row.displayName.charAt(0).toUpperCase()}</span>
+                <span>
+                  <b>{row.displayName}</b>{' '}
+                  {row.status === 'VISITED'
+                    ? `rated ${row.name}${row.score !== null ? ` ${row.score}/10` : ''}`
+                    : `wants to go to ${row.name}`}
+                </span>
+              </p>
+            ))}
+          </section>
+        )}
       </div>
     </div>
   )

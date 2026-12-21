@@ -155,16 +155,23 @@ class FoodPairingBottlesApiIntegrationTest {
     // at the daily limit the answer is 429 and the finder is never asked
     @Test
     void limitReached_returns429() throws Exception {
+        // the admin has no limit, so svent is a normal friend in this test
+        jdbc.update("UPDATE app_user SET role = 'FRIEND' WHERE username = 'svent'");
         LocalDate today = LocalDate.now(ZoneId.of("Europe/Stockholm"));
         jdbc.update("""
                 INSERT INTO ai_guide_usage (user_id, day, questions)
                 SELECT id, ?, 40 FROM app_user WHERE username = 'svent'
                 """, today);
 
-        HttpResponse<String> response = askBottles("GEMS", "SE", true);
+        try {
+            HttpResponse<String> response = askBottles("GEMS", "SE", true);
 
-        assertThat(response.statusCode()).isEqualTo(429);
-        verify(finder, never()).find(anyString(), anyString(), any(), any(), anyString());
+            assertThat(response.statusCode()).isEqualTo(429);
+            verify(finder, never()).find(anyString(), anyString(), any(), any(), anyString());
+        } finally {
+            // the other tests need svent as admin again
+            jdbc.update("UPDATE app_user SET role = 'ADMIN' WHERE username = 'svent'");
+        }
     }
 
     // a wine that does not exist for this kind gives 400

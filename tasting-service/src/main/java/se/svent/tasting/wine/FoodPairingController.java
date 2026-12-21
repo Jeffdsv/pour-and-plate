@@ -23,6 +23,7 @@ import se.svent.tasting.ai.GuideLimitService;
 import se.svent.tasting.currency.CurrencyCode;
 import se.svent.tasting.user.AppUser;
 import se.svent.tasting.user.AppUserRepository;
+import se.svent.tasting.user.Role;
 import se.svent.tasting.wine.BottleFinderService.FoundBottles;
 import se.svent.tasting.wine.PairingGuideService.FoundPairing;
 
@@ -85,7 +86,7 @@ public class FoodPairingController {
     public PairingWines wines(@RequestParam long kind,
                               @RequestParam(defaultValue = "SUGGESTED") WinePreference preference,
                               Authentication authentication) {
-        return pairings.wines(kind, preference, me(authentication).getCurrency());
+        return pairings.wines(kind, preference, currency(authentication));
     }
 
     // POST /api/wine/pairing/ask with a dish the user typed
@@ -120,15 +121,15 @@ public class FoodPairingController {
         if (body.preference() == WinePreference.SUGGESTED) {
             throw new IllegalArgumentException("choose WHITE or RED");
         }
-        AppUser me = me(authentication);
-        CurrencyCode currency = me.getCurrency();
+        CurrencyCode currency = currency(authentication);
 
         PairingWines saved = pairings.wines(body.kind(), body.preference(), currency);
         if (!saved.wines().isEmpty() || !body.search()) {
             return saved;
         }
 
-        useOneQuestion(me);
+        // a new search costs money, so only a logged in user may start one
+        useOneQuestion(me(authentication));
         // a curated kind is asked like Turkey (Poultry), a typed dish just by its name
         String dish = saved.dish() == null ? saved.kind() : saved.kind() + " (" + saved.dish() + ")";
         FoundPairing found;
@@ -144,35 +145,37 @@ public class FoodPairingController {
     // saved bottles always come back for free, the ai only searches when search is true
     @PostMapping("/bottles")
     public PairingBottles bottles(@Valid @RequestBody BottlesRequest body, Authentication authentication) {
-        AppUser me = me(authentication);
+        CurrencyCode currency = currency(authentication);
         WinePreference preference = body.preference() == null ? WinePreference.SUGGESTED : body.preference();
         PairingBottleService.Wine wine = bottles.wine(body.kind(), preference, body.rank());
 
-        Optional<PairingBottles> saved = bottles.saved(wine.pairingId(), body.mode(), body.market(), me.getCurrency());
+        Optional<PairingBottles> saved = bottles.saved(wine.pairingId(), body.mode(), body.market(), currency);
         if (saved.isPresent()) {
             return saved.get();
         }
         // nothing saved and no search asked for, so the page shows the search button
         if (!body.search()) {
-            return new PairingBottles(body.mode(), body.market(), me.getCurrency(), false, List.of());
+            return new PairingBottles(body.mode(), body.market(), currency, false, List.of());
         }
 
-        useOneQuestion(me);
+        // a new search costs money, so only a logged in user may start one
+        useOneQuestion(me(authentication));
         FoundBottles found;
         try {
             found = finder.find(wine.style(), wine.dish(), body.mode(), body.market(), wine.hint());
         } catch (AnthropicException e) {
             throw aiDown(e);
         }
-        return bottles.save(wine, body.mode(), body.market(), found, me.getCurrency());
+        return bottles.save(wine, body.mode(), body.market(), found, currency);
     }
 
     // the ai must be set up and the user must have questions left today, the same limit as the wine guide
+    // the admin has no limit
     private void useOneQuestion(AppUser me) {
         if (apiKey.isBlank()) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "the AI sommelier is not set up");
         }
-        if (!limits.tryUse(me.getId())) {
+        if (me.getRole() != Role.ADMIN && !limits.tryUse(me.getId())) {
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
                     "you have used all of today's questions, try again tomorrow");
         }
@@ -184,7 +187,16 @@ public class FoodPairingController {
         return new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "the AI sommelier is not available right now");
     }
 
+    // a visitor without an account sees prices in swedish kronor
+    private CurrencyCode currency(Authentication authentication) {
+        return authentication == null ? CurrencyCode.SEK : me(authentication).getCurrency();
+    }
+
+    // the logged in user, a visitor without an account gets 401 and the page asks them to log in
     private AppUser me(Authentication authentication) {
+        if (authentication == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "log in to ask the AI sommelier");
+        }
         return users.findByUsername(authentication.getName())
                 .orElseThrow(() -> new IllegalStateException("logged in user not found"));
     }

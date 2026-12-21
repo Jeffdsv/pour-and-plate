@@ -8,12 +8,14 @@
   font-family: "Source Sans 3", Inter, sans-serif;
 }
 
-/* the three doors, tall photo panels tinted in their own colour */
+/* the three doors, rounded photo panels as wide as the content under them */
 .home-doors {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-  margin-top: 10px;
+  gap: 20px;
+  max-width: 1400px;
+  margin: 28px auto 0;
+  padding: 0 40px;
 }
 
 .home-door {
@@ -21,25 +23,71 @@
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  min-height: 280px;
-  padding: 28px 36px;
+  min-height: 240px;
+  padding: 26px 30px;
   overflow: hidden;
+  border-radius: 16px;
   color: #f6efe2;
   text-decoration: none;
-  background:
-    linear-gradient(0deg, var(--door) 0%, color-mix(in srgb, var(--door) 70%, transparent) 50%, color-mix(in srgb, var(--door) 35%, transparent) 100%),
-    var(--photo) center / cover no-repeat,
-    var(--door);
-  transition: filter 0.3s ease;
+  background: var(--door);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+/* the photo sits in its own layer so it can zoom without moving the text */
+.home-door::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--photo) center / cover no-repeat;
+  transition: transform 0.5s ease;
+}
+
+/* the colour over the photo, strongest at the bottom where the text is */
+.home-door::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, var(--door) 0%, color-mix(in srgb, var(--door) 70%, transparent) 50%, color-mix(in srgb, var(--door) 35%, transparent) 100%);
+}
+
+.home-door > * {
+  position: relative;
+  z-index: 1;
 }
 
 .home-door:hover {
-  filter: brightness(1.08);
+  transform: translateY(-4px);
+  box-shadow: 0 14px 30px rgba(42, 26, 31, 0.25);
+}
+
+.home-door:hover::before {
+  transform: scale(1.06);
+}
+
+/* the small round arrow in the corner, it lights up on hover */
+.home-door-arrow {
+  position: absolute !important;
+  top: 18px;
+  right: 18px;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--brass);
+  border-radius: 50%;
+  color: var(--brass);
+  font-size: 1.1rem;
+  transition: background 0.2s, color 0.2s;
+}
+
+.home-door:hover .home-door-arrow {
+  background: var(--brass);
+  color: var(--door);
 }
 
 .home-door-name {
   font-family: "Playfair Display", Georgia, serif;
-  font-size: clamp(2.2rem, 3.2vw, 3rem);
+  font-size: clamp(2rem, 2.8vw, 2.6rem);
   line-height: 1;
 }
 
@@ -242,9 +290,13 @@
     grid-template-columns: 1fr;
   }
 
+  .home-doors {
+    padding: 0 16px;
+  }
+
   .home-door {
-    min-height: 220px;
-    padding: 28px;
+    min-height: 180px;
+    padding: 24px;
   }
 
   .home-content {

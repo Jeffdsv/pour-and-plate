@@ -635,6 +635,34 @@ textarea {
 
 /* ========== login and signup ========== */
 
+/* the log in link in the top bar looks like the log out button */
+.login-link {
+  padding: 6px 14px;
+  border: 1px solid #c9b48a;
+  border-radius: 999px;
+  color: #4a1024;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.login-link:hover {
+  background: rgba(74, 16, 36, 0.06);
+}
+
+/* the way back from the login page */
+.login-back {
+  display: block;
+  margin-top: 16px;
+  color: #6b5a60;
+  font-size: 0.95rem;
+  text-align: center;
+  text-decoration: none;
+}
+
+.login-back:hover {
+  text-decoration: underline;
+}
+
 /* blue gradient behind a white card in the middle of the screen */
 .login-page {
   height: 100%;
@@ -981,6 +1009,26 @@ a.google-toggle {
   color: var(--muted);
   font-size: 14px;
   text-align: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+/* the log in link in a popup for a visitor, a full width button */
+.popup-login {
+  display: block;
+  margin-top: 12px;
+  text-align: center;
+  text-decoration: none;
+}
+
+/* the small help under the pills when every kind is off */
+.map-hint {
+  margin: 0;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: #fbf6ee;
+  color: #4a1024;
+  font-size: 14px;
+  font-weight: 600;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
 }
 

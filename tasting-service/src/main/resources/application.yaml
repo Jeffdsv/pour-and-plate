@@ -55,4 +55,4 @@ app:
   ai:
     api-key: ${ANTHROPIC_API_KEY:}
     model: claude-haiku-5-5
-    daily-limit: 40
+    daily-limit: 5
