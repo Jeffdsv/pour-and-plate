@@ -116,44 +116,220 @@
   gap: 28px;
 }
 
-/* the big story with its photo and the headline in a cream box */
-.home-story {
-  position: relative;
-  display: block;
+/* the top stories, a light newspaper card with the colour of the news site on top */
+.news-carousel {
+  display: flex;
+  flex-direction: column;
   min-height: 380px;
   overflow: hidden;
-  border-radius: 10px;
-  background: var(--wine);
-  color: #2a1a1f;
-  text-decoration: none;
+  border: 1px solid #e0d3bd;
+  border-top: 6px solid var(--source, var(--wine));
+  border-radius: 12px;
+  background: var(--cream);
+  transition: box-shadow 0.3s ease, transform 0.3s ease;
 }
 
-.home-story img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+.news-carousel:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 30px rgba(42, 26, 31, 0.12);
+}
+
+.news-story {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 30px 36px 22px;
+  color: #2a1a1f;
+  text-decoration: none;
+  animation: news-in 0.5s ease both;
+}
+
+@keyframes news-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.news-story-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.95rem;
+}
+
+/* the name of the site as a small coloured label */
+.news-source {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--source);
+  color: #f6efe2;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-size: 0.8rem;
+}
+
+.news-date {
+  color: #8a7a70;
+}
+
+/* 01 / 03 in the corner, like a page number in a magazine */
+.news-count {
+  margin-left: auto;
+  color: #b9a88f;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 1.1rem;
+}
+
+/* the headline on the left and the drawing on the right, so the card never looks empty */
+.news-body {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 28px;
+}
+
+.news-title {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: clamp(2rem, 3vw, 3rem);
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+/* the line drawing, drawn with the colour of the news site */
+.news-art {
+  width: clamp(120px, 14vw, 190px);
+  height: auto;
+  fill: none;
+  stroke: var(--source);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.85;
   transition: transform 0.4s ease;
 }
 
-.home-story:hover img {
-  transform: scale(1.04);
+.news-art-soft {
+  opacity: 0.4;
 }
 
-.home-story-title {
+.news-story:hover .news-art {
+  transform: rotate(-4deg) scale(1.04);
+}
+
+.news-story:hover .news-title {
+  text-decoration: underline;
+  text-decoration-color: var(--source);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 6px;
+}
+
+.news-read {
+  margin-top: auto;
+  color: var(--source);
+  font-weight: 700;
+}
+
+/* the arrow slides a little when you point at the story */
+.news-arrow {
+  display: inline-block;
+  transition: transform 0.2s ease;
+}
+
+.news-story:hover .news-arrow {
+  transform: translateX(6px);
+}
+
+/* the arrows and the bars at the bottom of the card */
+.news-controls {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 36px 24px;
+}
+
+.news-step {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid #d9c9ad;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--source);
+  font-size: 1.1rem;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.news-step:hover {
+  background: var(--source);
+  color: #f6efe2;
+}
+
+/* one bar per story, the active one fills up and then the next story comes */
+.news-bars {
+  flex: 1;
+  display: flex;
+  gap: 8px;
+}
+
+.news-bar {
+  position: relative;
+  flex: 1;
+  height: 6px;
+  padding: 0;
+  overflow: hidden;
+  border: none;
+  border-radius: 3px;
+  background: #e8dcc8;
+  cursor: pointer;
+}
+
+.news-bar:hover {
+  background: #dccbb0;
+}
+
+.news-bar-fill,
+.news-bar-done {
   position: absolute;
-  left: 50%;
-  top: 50%;
-  width: max-content;
-  max-width: 80%;
-  transform: translate(-50%, -50%);
-  padding: 14px 22px;
-  background: rgba(251, 246, 238, 0.93);
-  font-family: "Playfair Display", Georgia, serif;
-  font-size: 1.9rem;
-  font-weight: 600;
-  text-align: center;
+  inset: 0;
+  background: var(--source);
+}
+
+.news-bar-fill {
+  transform-origin: left;
+  animation: news-fill 7s linear both;
+}
+
+@keyframes news-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* people who do not want movement get no automatic change, they click the bars */
+@media (prefers-reduced-motion: reduce) {
+  .news-bar-fill {
+    animation: none;
+  }
+
+  .news-story,
+  .news-carousel {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* while loading or when no feed has answered */
+.news-empty {
+  justify-content: center;
+  padding: 36px;
+  color: #8a7a70;
 }
 
 .home-latest-item {
@@ -303,7 +479,22 @@
     padding: 28px 16px 40px;
   }
 
-  .home-story {
-    min-height: 240px;
+  .news-carousel {
+    min-height: 260px;
+  }
+
+  .news-story,
+  .news-controls {
+    padding-left: 22px;
+    padding-right: 22px;
+  }
+
+  /* on a phone the drawing goes under the headline */
+  .news-body {
+    grid-template-columns: 1fr;
+  }
+
+  .news-art {
+    width: 90px;
   }
 }

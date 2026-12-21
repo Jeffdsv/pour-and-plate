@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router'
-import { SAMPLE_NEWS, type NewsItem } from './news'
+import { fetchNews, type NewsItem } from './news'
+import NewsCarousel from './NewsCarousel'
 import { fetchActivity, type FriendActivity } from './restaurants'
 import './home.css'
 
@@ -59,8 +60,16 @@ function shortDate(date: string): string {
 
 // the start page: three doors, the big story with boxes, the latest news and what friends did lately
 export default function HomePage({ loggedIn }: { loggedIn: boolean }) {
-  const news: NewsItem[] = SAMPLE_NEWS
+  // null while loading, an empty list when there is no news yet
+  const [news, setNews] = useState<NewsItem[] | null>(null)
   const [activity, setActivity] = useState<FriendActivity[]>([])
+
+  // the newest headlines, a broken feed just shows no news
+  useEffect(() => {
+    fetchNews(9)
+      .then(setNews)
+      .catch(() => setNews([]))
+  }, [])
 
   // only a logged in user has friends to show
   useEffect(() => {
@@ -72,7 +81,11 @@ export default function HomePage({ loggedIn }: { loggedIn: boolean }) {
       .catch(() => setActivity([]))
   }, [loggedIn])
 
-  const [top, ...latest] = news
+  // the three newest take turns at the top, the rest are listed under latest
+  const top = (news ?? []).slice(0, 3)
+  const latest = (news ?? []).slice(3)
+  // every site that has a headline on the page, named under the news
+  const sources = [...new Set((news ?? []).map((item) => item.source))]
 
   return (
     <div className="home">
@@ -104,10 +117,13 @@ export default function HomePage({ loggedIn }: { loggedIn: boolean }) {
         <section className="home-news">
           <h2>News</h2>
           <div className="home-news-grid">
-            <a className="home-story" href={top.url} target="_blank" rel="noopener noreferrer">
-              {top.image && <img src={top.image} alt="" />}
-              <span className="home-story-title">{top.title} →</span>
-            </a>
+            {top.length > 0 ? (
+              <NewsCarousel stories={top} />
+            ) : (
+              <div className="news-carousel news-empty">
+                <span className="news-title">{news === null ? 'Loading the news...' : 'The news is on its way'}</span>
+              </div>
+            )}
             <div className="home-boxes">
               {BOXES.map((box) => (
                 <div key={box.name} className="home-box-card" style={{ '--box': box.colour } as CSSProperties}>
@@ -125,16 +141,20 @@ export default function HomePage({ loggedIn }: { loggedIn: boolean }) {
         {/* the latest headlines as text under the story */}
         <section className="home-latest">
           <h2>Latest</h2>
-          {latest.slice(0, 3).map((item) => (
-            <a key={item.title} className="home-latest-item" href={item.url} target="_blank" rel="noopener noreferrer">
+          {latest.slice(0, 6).map((item) => (
+            <a key={item.url} className="home-latest-item" href={item.url} target="_blank" rel="noopener noreferrer">
               <span className="home-latest-title">{item.title} →</span>
               <span className="home-latest-meta">
                 {item.source} · {shortDate(item.date)}
               </span>
             </a>
           ))}
-          <span className="home-more">More news soon</span>
-          <p className="home-news-note">Example headlines until the news feed is connected.</p>
+          {/* the sites the headlines come from, every headline opens the full story on their site */}
+          {sources.length > 0 && (
+            <p className="home-news-note">
+              Headlines from {sources.join(', ')}. Every headline opens the full story on their site.
+            </p>
+          )}
         </section>
 
         {/* what my friends did lately, only when logged in */}

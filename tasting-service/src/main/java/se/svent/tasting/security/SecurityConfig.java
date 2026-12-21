@@ -36,7 +36,7 @@ public class SecurityConfig {
                         // everyone can look around without an account: the map, the wine pages and the lists
                         // saving, friends and new ai searches still need a login, the controllers check that
                         .requestMatchers(HttpMethod.GET, "/api/places/**", "/api/wine/gems",
-                                "/api/wine/pairing/**", "/api/collections/**").permitAll()
+                                "/api/wine/pairing/**", "/api/collections/**", "/api/news").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/wine/pairing/colour",
                                 "/api/wine/pairing/bottles").permitAll()
                         .requestMatchers("/api/**").authenticated()
