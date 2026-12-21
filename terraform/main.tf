@@ -41,7 +41,6 @@ resource "azurerm_postgresql_flexible_server" "main" {
   zone                          = "2"
   public_network_access_enabled = true
   administrator_login           = "pourplate"
-  administrator_password        = var.db_password
 
   authentication {
     password_auth_enabled         = true
@@ -76,19 +75,29 @@ resource "azurerm_container_app" "backend" {
   workload_profile_name        = "Consumption"
   max_inactive_revisions       = 100
 
+  # the app's own identity in azure, used to read its secrets from key vault
+  identity {
+    type = "SystemAssigned"
+  }
+
+  # the values live in key vault, the app reads them with its own identity
+  # terraform only knows where they are, never what they are
   secret {
-    name  = "db-password"
-    value = var.db_password
+    name                = "db-password"
+    key_vault_secret_id = "${azurerm_key_vault.main.vault_uri}secrets/db-password"
+    identity            = "System"
   }
 
   secret {
-    name  = "admin-password"
-    value = var.admin_password
+    name                = "admin-password"
+    key_vault_secret_id = "${azurerm_key_vault.main.vault_uri}secrets/admin-password"
+    identity            = "System"
   }
 
   secret {
-    name  = "anthropic-api-key"
-    value = var.anthropic_api_key
+    name                = "anthropic-api-key"
+    key_vault_secret_id = "${azurerm_key_vault.main.vault_uri}secrets/anthropic-api-key"
+    identity            = "System"
   }
 
   # where the java agent sends its measurements
